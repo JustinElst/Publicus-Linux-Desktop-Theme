@@ -4,7 +4,7 @@
 //! Without git (a source archive, a shallow clone in CI) it is the number in
 //! `version.txt`, which release-please keeps.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn main() {
@@ -21,9 +21,19 @@ fn main() {
     println!("cargo:rustc-env=PUBLICUS_VERSION={version}");
 
     println!("cargo:rerun-if-changed={}", root.join("version.txt").display());
-    for file in ["HEAD", "index", "packed-refs", "refs/tags", "refs/heads"] {
-        let path = root.join(".git").join(file);
-        if path.exists() {
+    // Build again when a commit, a tag or the staged files change. In a
+    // git worktree HEAD and the index are not where the tags are.
+    let git_path = |name: &str| {
+        Command::new("git")
+            .args(["rev-parse", "--path-format=absolute", "--git-path", name])
+            .current_dir(&root)
+            .output()
+            .ok()
+            .filter(|out| out.status.success())
+            .map(|out| PathBuf::from(String::from_utf8_lossy(&out.stdout).trim()))
+    };
+    for name in ["HEAD", "index", "packed-refs", "refs/tags", "refs/heads"] {
+        if let Some(path) = git_path(name).filter(|path| path.exists()) {
             println!("cargo:rerun-if-changed={}", path.display());
         }
     }
