@@ -14,7 +14,6 @@ dist="$repo/dist"
 appdir="$dist/AppDir"
 share="$appdir/usr/share/publicus"
 arch="$(uname -m)"
-version="$(tr -d '[:space:]' <"$repo/version.txt")"
 tool_url="https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-$arch.AppImage"
 
 cd "$repo"
@@ -25,6 +24,9 @@ fi
 . "$repo/packaging/env.sh"
 echo "==> Building the app"
 (cd app && cargo build --release --locked)
+# The version the app itself reports: the release, or the release it comes
+# after with the commit (app/build.rs).
+version="$(app/target/release/publicus --version | cut -d" " -f2)"
 
 echo "==> Assembling $appdir"
 rm -rf "$appdir"

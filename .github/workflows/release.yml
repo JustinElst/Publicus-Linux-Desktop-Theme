@@ -41,6 +41,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: true
+          # With the history and the tags, a build made by hand says which
+          # commit it is (app/build.rs).
+          fetch-depth: 0
+          fetch-tags: true
       - name: Install packaging tools
         run: sudo apt-get update && sudo apt-get install -y zsync desktop-file-utils
       - uses: dtolnay/rust-toolchain@stable
@@ -52,6 +56,12 @@ jobs:
           path: |
             dist/*.AppImage
             dist/*.zsync
+      - name: Check that the build is the release
+        if: needs.release-please.outputs.release_created == 'true'
+        env:
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        # The app's own update compares this with the release it downloaded.
+        run: test "$(app/target/release/publicus --version)" = "publicus ${TAG#v}"
       - name: Attach the AppImage to the release
         if: needs.release-please.outputs.release_created == 'true'
         env:

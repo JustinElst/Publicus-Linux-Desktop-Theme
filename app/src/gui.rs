@@ -6,7 +6,7 @@
 use crate::config::Config;
 use crate::ctx::{Ctx, Level};
 use crate::install::{self, Part};
-use crate::{credits, desktop, font, remove, status, update};
+use crate::{credits, desktop, font, remove, selfupdate, status, update};
 use anyhow::Result;
 use eframe::egui::{
     self, pos2, vec2, Align, Align2, Color32, CornerRadius, FontFamily, FontId, Layout, Margin,
@@ -499,6 +499,17 @@ fn install_fonts(ctx: &egui::Context) {
 enum Msg {
     Log(Level, String),
     Finished(Result<(), String>),
+    Upgrade(Upgrade),
+}
+
+/// A newer version of the app itself, and how far along getting it is.
+enum Upgrade {
+    None,
+    Available(selfupdate::Release),
+    Downloading(selfupdate::Release, f32),
+    /// The new AppImage is in place, at this path.
+    Ready(String, PathBuf),
+    Failed(selfupdate::Release, String),
 }
 
 #[derive(PartialEq)]
@@ -534,6 +545,7 @@ struct App {
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
     show_credits: bool,
+    upgrade: Upgrade,
     /// Developer hooks for checking the window without a person at it:
     /// PUBLICUS_SCREENSHOT=<file.png> saves the window and exits,
     /// PUBLICUS_APPEARANCE=day|night picks the mode as if chosen here,
@@ -560,6 +572,18 @@ impl App {
             _ => {}
         }
         let (tx, rx) = channel();
+        let screenshot = std::env::var_os("PUBLICUS_SCREENSHOT").map(PathBuf::from);
+        // The packaged app asks GitHub once, when the window opens, whether
+        // a newer version is out. Nothing is downloaded until it is asked for.
+        if selfupdate::appimage().is_some() && screenshot.is_none() && std::env::var_os("PUBLICUS_NO_UPDATE_CHECK").is_none() {
+            let (tx, repaint) = (tx.clone(), cc.egui_ctx.clone());
+            std::thread::spawn(move || {
+                if let Ok(Some(release)) = selfupdate::newer() {
+                    let _ = tx.send(Msg::Upgrade(Upgrade::Available(release)));
+                    repaint.request_repaint();
+                }
+            });
+        }
         let app = App {
             ctx,
             cfg,
@@ -574,7 +598,12 @@ impl App {
             tx,
             rx,
             show_credits: std::env::var("PUBLICUS_SHOW").as_deref() == Ok("credits"),
-            screenshot: std::env::var_os("PUBLICUS_SCREENSHOT").map(PathBuf::from),
+            upgrade: match std::env::var("PUBLICUS_SHOW").as_deref() {
+                Ok("update") => Upgrade::Available(selfupdate::Release::pretend("9.9.9")),
+                Ok("updating") => Upgrade::Downloading(selfupdate::Release::pretend("9.9.9"), 0.42),
+                _ => Upgrade::None,
+            },
+            screenshot,
             autorun: std::env::var("PUBLICUS_AUTORUN").ok().map(|list| {
                 use clap::ValueEnum;
                 list.split(',').filter_map(|name| Part::from_str(name, true).ok()).collect()
@@ -661,7 +690,67 @@ impl App {
                     };
                     self.refresh_status();
                 }
+                Msg::Upgrade(upgrade) => self.upgrade = upgrade,
             }
+        }
+    }
+
+    /// Gets the newer version and puts it in this AppImage's place.
+    fn start_upgrade(&mut self, egui_ctx: &egui::Context, release: selfupdate::Release) {
+        let Some(running) = selfupdate::appimage() else { return };
+        self.upgrade = Upgrade::Downloading(release.clone(), 0.0);
+        let (tx, repaint) = (self.tx.clone(), egui_ctx.clone());
+        std::thread::spawn(move || {
+            let shown = std::cell::Cell::new(0u32);
+            let progress = |part: f32| {
+                let percent = (part * 100.0) as u32;
+                if percent != shown.replace(percent) {
+                    let _ = tx.send(Msg::Upgrade(Upgrade::Downloading(release.clone(), part)));
+                    repaint.request_repaint();
+                }
+            };
+            let outcome = match selfupdate::install(&release, &running, &progress) {
+                Ok(file) => Upgrade::Ready(release.version.clone(), file),
+                Err(err) => Upgrade::Failed(release.clone(), format!("{err:#}")),
+            };
+            let _ = tx.send(Msg::Upgrade(outcome));
+            repaint.request_repaint();
+        });
+    }
+
+    /// The offer of a newer version, beside this one's number.
+    fn upgrade_link(&mut self, ui: &mut Ui, t: &Tokens) {
+        let text = |s: String| inter(s, 14.0, 20.0, 500.0);
+        let mut start = None;
+        match &self.upgrade {
+            Upgrade::None => {}
+            Upgrade::Available(release) => {
+                let link = ui.link(text(format!("Update to {}", release.version)));
+                if link.on_hover_text("Downloads the new version from GitHub and puts it in this one's place.").clicked() {
+                    start = Some(release.clone());
+                }
+            }
+            Upgrade::Downloading(release, part) => {
+                ui.label(text(format!("Getting {}… {:.0}%", release.version, part * 100.0)).color(t.muted));
+            }
+            Upgrade::Ready(version, file) => {
+                let link = ui.link(text(format!("Restart for {version}")));
+                if link.on_hover_text("The new version is in place. This opens it.").clicked() {
+                    match selfupdate::restart(file) {
+                        Ok(()) => ui.ctx().send_viewport_cmd(ViewportCommand::Close),
+                        Err(err) => self.upgrade = Upgrade::Failed(selfupdate::Release::pretend(version), format!("{err:#}")),
+                    }
+                }
+            }
+            Upgrade::Failed(release, why) => {
+                let link = ui.link(text("Update failed, try again".into()));
+                if link.on_hover_text(why).clicked() {
+                    start = Some(release.clone());
+                }
+            }
+        }
+        if let Some(release) = start {
+            self.start_upgrade(&ui.ctx().clone(), release);
         }
     }
 
@@ -702,6 +791,8 @@ impl App {
                 ui.add_space(8.0);
                 let version = format!("v{}", crate::version());
                 ui.label(mono(version).color(t.subtle));
+                ui.add_space(8.0);
+                self.upgrade_link(ui, t);
             });
         });
     }

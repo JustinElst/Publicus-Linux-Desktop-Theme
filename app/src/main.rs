@@ -14,6 +14,7 @@ mod icons;
 mod install;
 mod remove;
 mod sass;
+mod selfupdate;
 mod state;
 mod status;
 mod terminal;
@@ -30,10 +31,10 @@ use install::Part;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-/// The app's version. release-please writes it to `version.txt` when it
-/// prepares a release.
+/// The app's version, worked out from git when it is built (`build.rs`):
+/// the release it is, or the release it comes after with the commit.
 pub fn version() -> &'static str {
-    include_str!("../../version.txt").trim()
+    env!("PUBLICUS_VERSION")
 }
 
 #[derive(Parser)]
@@ -73,12 +74,12 @@ enum Cmd {
         #[arg(long, default_value = "build")]
         dest: PathBuf,
     },
-    /// Bring in newer icon sources (needs the git checkout)
+    /// Update the app from its GitHub releases (in a git checkout: bring in newer icon sources)
     Update {
         /// Only report what is new
         #[arg(long)]
         check: bool,
-        /// Do not reinstall afterwards
+        /// In a checkout: do not reinstall afterwards
         #[arg(long)]
         no_install: bool,
     },
@@ -138,6 +139,8 @@ fn run(cli: Cli) -> Result<()> {
             let (cfg, _) = Config::load(&ctx)?;
             remove::run(&ctx, &cfg)
         }
+        // The packaged app updates itself; a checkout updates its sources.
+        Cmd::Update { check, .. } if !ctx.is_checkout() => selfupdate::run_cli(check),
         Cmd::Update { check, no_install } => {
             let (mut cfg, _) = Config::load(&ctx)?;
             desktop::adopt_mode(&ctx, &mut cfg);

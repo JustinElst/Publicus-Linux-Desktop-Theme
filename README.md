@@ -15,7 +15,13 @@ chmod +x Publicus_Theme-*.AppImage
 ./Publicus_Theme-*.AppImage
 ```
 
-Pick night or day, pick the icons, and press **Install the theme**. Nothing else has to be installed first: the app carries the theme source, a Sass compiler and the icons. [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) adds it to the app grid and keeps it updated: the AppImage says of itself that newer versions are in this repository's GitHub releases, so there is nothing to fill in.
+Pick night or day, pick the icons, and press **Install the theme**. Nothing else has to be installed first: the app carries the theme source, a Sass compiler and the icons. [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) adds it to the app grid.
+
+### Updates
+
+The window shows the version it is, and when a newer release is out it says so beside it: **Update to …** downloads that release and puts it in this AppImage's place, **Restart for …** opens it. `publicus update` does the same from a terminal. Gear Lever and other AppImage updaters work as well: the AppImage says of itself that its releases are on GitHub, so there is nothing to fill in.
+
+The app asks GitHub once, when its window opens, what the latest release is (`PUBLICUS_NO_UPDATE_CHECK=1` switches that off); nothing is downloaded until you ask. An update is only taken over HTTPS from this repository's releases, has to match the size and SHA-256 that GitHub states for it, and is started once to say its version before it replaces anything. If any of that fails, the app you have stays as it is. The releases are not signed with a key of their own: what the update trusts is GitHub and this repository.
 
 Install does five things, each of which can be switched off in the window:
 
@@ -48,7 +54,7 @@ The window is the default. The same actions work from a terminal, with the AppIm
 | `publicus remove` | Takes the look off and puts the desktop back as it was. `--dry-run` only says what it would do. |
 | `publicus status` | Shows the settings and whether the desktop matches them. |
 | `publicus build --dest DIR` | Builds the theme into a folder without installing it. |
-| `publicus update` | Brings in newer sources (checkout only, see below). `--check` only reports. |
+| `publicus update` | Updates the app from its GitHub releases; in a checkout it brings in newer icon sources instead (see below). `--check` only reports. |
 | `publicus credits` | Lists the authors of everything the app installs. |
 
 ## Settings
