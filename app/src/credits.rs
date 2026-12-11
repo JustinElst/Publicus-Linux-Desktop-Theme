@@ -27,6 +27,18 @@ theirs:
     https://github.com/dpejoh/Adwaita-colors
     Where the way of recolouring Adwaita's folders comes from.
 
+  Lucide icons
+    by Lucide Icons and contributors, ISC (parts from Feather, MIT)
+    https://lucide.dev
+    What Publicus icon set P is drawn from. The small one-colour icons in
+    buttons, menus and sidebars are made from P; the ones P has no drawing
+    for stay Adwaita's.
+
+  m3e-gnome
+    by Maxime Allanic, MIT
+    https://github.com/maximeallanic/m3e-gnome
+    Where the way of fitting such icons in beside Adwaita's comes from.
+
   Papirus icon theme
     by Alexey Varfolomeev, Sergei Eremenko and the Papirus Development
     Team, GPL-3.0

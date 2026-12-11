@@ -43,6 +43,9 @@ cp -a themes/build.sh themes/src "$share/themes/"
 rm -f "$share"/themes/src/sass/*-temp.scss "$share"/themes/src/sass/gnome-shell/*-temp.scss
 cp -a sources/morewaita/16x16 sources/morewaita/scalable sources/morewaita/symbolic sources/morewaita/index.theme \
 	"$share/sources/morewaita/"
+# The Publicus symbolic icons and the list of Adwaita icons that go with them.
+mkdir -p "$share/icons"
+cp -a icons/symbolic icons/from-adwaita.toml "$share/icons/"
 
 for theme in Papirus Papirus-Dark Papirus-Light; do
 	cp -a "sources/papirus-icon-theme/$theme" "$share/sources/papirus-icon-theme/"

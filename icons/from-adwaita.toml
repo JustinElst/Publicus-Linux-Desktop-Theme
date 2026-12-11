@@ -1,0 +1,93 @@
+# What the installer copies from the Adwaita icon theme of the computer into
+# the Publicus icon theme, to the same place (symbolic/status/x.svg stays
+# symbolic/status/x.svg), unless the theme already has that file.
+#
+# GTK and GNOME Shell try every name of a request in one theme before they go
+# on to the next, and the Publicus theme comes before Adwaita. Without these
+# copies our icons would stand in for Adwaita icons they were not drawn for:
+#
+#   symbolic: a more exact symbolic icon of Adwaita that a request with
+#             fallbacks would no longer reach (printer-error-symbolic falls
+#             back to printer-symbolic, which is ours).
+#   colour:   the coloured icon of the same name, which a file manager asks
+#             for together with the symbolic one (computer, then
+#             computer-symbolic). Folders are in the list too: the installer
+#             already takes those from Adwaita to paint them green.
+#
+# The rule, for an installer that would rather work it out than read a list:
+# for every x-symbolic in the theme, take Adwaita's coloured x if the theme
+# has none; and take every symbolic icon of Adwaita that the theme lacks but
+# whose shorter names (a-b-c-symbolic: a-b-symbolic, a-symbolic) it has.
+#
+# Written by `python3 icons/check-symbolic.py --write` against Adwaita 51.0
+# and the MoreWaita in sources/. The same script fails when it is out of date.
+
+symbolic = [
+    "symbolic/status/computer-fail-symbolic.svg",  # hidden by computer-symbolic
+    "symbolic/actions/document-print-preview-symbolic.svg",  # hidden by document-print-symbolic
+    "symbolic/actions/edit-find-replace-symbolic.svg",  # hidden by edit-find-symbolic
+    "symbolic/status/keyboard-brightness-symbolic.svg",  # hidden by MoreWaita's keyboard-symbolic
+    "symbolic/legacy/preferences-desktop-multitasking-symbolic.svg",  # hidden by MoreWaita's preferences-desktop-symbolic
+    "symbolic/legacy/preferences-desktop-remote-desktop-symbolic.svg",  # hidden by MoreWaita's preferences-desktop-symbolic
+    "symbolic/legacy/preferences-desktop-screensaver-symbolic.svg",  # hidden by MoreWaita's preferences-desktop-symbolic
+    "symbolic/legacy/preferences-system-devices-symbolic.svg",  # hidden by preferences-system-symbolic
+    "symbolic/legacy/preferences-system-network-proxy-symbolic.svg",  # hidden by MoreWaita's preferences-system-network-symbolic
+    "symbolic/legacy/preferences-system-parental-controls-symbolic.svg",  # hidden by preferences-system-symbolic
+    "symbolic/status/printer-error-symbolic.svg",  # hidden by printer-symbolic
+    "symbolic/status/printer-printing-symbolic.svg",  # hidden by printer-symbolic
+    "symbolic/status/printer-warning-symbolic.svg",  # hidden by printer-symbolic
+]
+
+colour = [
+    "scalable/mimetypes/application-certificate.svg",
+    "scalable/mimetypes/application-x-addon.svg",
+    "scalable/mimetypes/application-x-executable.svg",
+    "scalable/devices/audio-headphones.svg",
+    "scalable/devices/audio-headset.svg",
+    "scalable/mimetypes/audio-x-generic.svg",
+    "scalable/status/avatar-default.svg",
+    "scalable/devices/camera-web.svg",
+    "scalable/devices/computer.svg",
+    "scalable/devices/drive-harddisk.svg",
+    "scalable/devices/drive-optical.svg",
+    "scalable/devices/drive-removable-media.svg",
+    "scalable/places/folder.svg",
+    "scalable/places/folder-documents.svg",
+    "scalable/places/folder-download.svg",
+    "scalable/places/folder-drag-accept.svg",
+    "scalable/places/folder-music.svg",
+    "scalable/status/folder-open.svg",
+    "scalable/places/folder-pictures.svg",
+    "scalable/places/folder-publicshare.svg",
+    "scalable/places/folder-remote.svg",
+    "scalable/places/folder-templates.svg",
+    "scalable/places/folder-videos.svg",
+    "scalable/mimetypes/font-x-generic.svg",
+    "scalable/status/image-loading.svg",
+    "scalable/status/image-missing.svg",
+    "scalable/mimetypes/image-x-generic.svg",
+    "scalable/mimetypes/inode-directory.svg",
+    "scalable/devices/input-gaming.svg",
+    "scalable/devices/input-keyboard.svg",
+    "scalable/devices/input-mouse.svg",
+    "scalable/devices/media-optical.svg",
+    "scalable/devices/media-removable.svg",
+    "scalable/places/network-server.svg",
+    "scalable/places/network-workgroup.svg",
+    "scalable/mimetypes/package-x-generic.svg",
+    "scalable/devices/phone.svg",
+    "scalable/devices/printer.svg",
+    "scalable/devices/printer-network.svg",
+    "scalable/mimetypes/text-x-generic.svg",
+    "scalable/places/user-bookmarks.svg",
+    "scalable/places/user-desktop.svg",
+    "scalable/places/user-home.svg",
+    "scalable/places/user-trash.svg",
+    "scalable/status/user-trash-full.svg",
+    "scalable/devices/video-display.svg",
+    "scalable/mimetypes/video-x-generic.svg",
+    "scalable/mimetypes/x-office-document.svg",
+    "scalable/mimetypes/x-office-drawing.svg",
+    "scalable/mimetypes/x-office-presentation.svg",
+    "scalable/mimetypes/x-office-spreadsheet.svg",
+]

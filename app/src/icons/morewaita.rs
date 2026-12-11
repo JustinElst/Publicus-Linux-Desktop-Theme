@@ -3,7 +3,10 @@
 //!
 //! The theme is one folder, `Publicus`: a copy of MoreWaita with its folder
 //! icons repainted, plus repainted copies of the folder icons of the Adwaita
-//! theme on this computer. Everything else comes from Adwaita by inheritance.
+//! theme on this computer, plus the Publicus symbolic icons: the small
+//! one-colour icons in buttons, menus and sidebars, drawn from Publicus icon
+//! set P (`icons/` in the repository). Everything else comes from Adwaita by
+//! inheritance.
 
 use super::{desktop_uses, ensure_sources, sources_version, STAMP};
 use crate::config::ICON_THEME;
@@ -15,7 +18,7 @@ use std::process::Command;
 
 /// Bump when the way the theme is put together changes, so installed icons
 /// are made again.
-const RECIPE: &str = "publicus-icons 1";
+const RECIPE: &str = "publicus-icons 2";
 
 /// Adwaita's six folder blues, and the Publicus greens that replace them:
 /// the two greens of the mark, with a step between for the shaded parts.
@@ -38,6 +41,26 @@ const ADWAITA_EXTRA: [(&str, &str); 3] = [
     ("status", "folder-drag-accept.svg"),
     ("mimetypes", "inode-directory.svg"),
 ];
+
+/// The folders of the Publicus symbolic icons that MoreWaita's index does
+/// not have yet, with the context each is for.
+const SYMBOLIC_DIRS: [(&str, &str); 5] = [
+    ("symbolic/actions", "Actions"),
+    ("symbolic/categories", "Categories"),
+    ("symbolic/devices", "Devices"),
+    ("symbolic/mimetypes", "MimeTypes"),
+    ("symbolic/ui", "UI"),
+];
+
+/// Icons of Adwaita that have to come along (`icons/from-adwaita.toml`
+/// says why): a theme is searched for every name of a request before the
+/// next theme is, so ours would otherwise stand in for Adwaita icons they
+/// were not drawn for.
+#[derive(serde::Deserialize)]
+struct FromAdwaita {
+    symbolic: Vec<String>,
+    colour: Vec<String>,
+}
 
 /// The Adwaita icon theme of this computer.
 fn adwaita() -> Option<PathBuf> {
@@ -107,7 +130,8 @@ fn index_theme(morewaita: &str) -> Result<String> {
                 "Comment=Adwaita and MoreWaita icons with folders in Publicus green".to_string(),
             );
         } else if let Some(dirs) = line.strip_prefix("Directories=") {
-            lines.push(format!("Directories={},scalable/status", dirs.trim_end_matches(',')));
+            let ours: Vec<&str> = SYMBOLIC_DIRS.iter().map(|(dir, _)| *dir).collect();
+            lines.push(format!("Directories={},scalable/status,{}", dirs.trim_end_matches(','), ours.join(",")));
             found.1 = true;
         } else {
             lines.push(line.to_string());
@@ -121,6 +145,12 @@ fn index_theme(morewaita: &str) -> Result<String> {
         ["[scalable/status]", "Size=96", "Context=Status", "MinSize=16", "MaxSize=512", "Type=Scalable"]
             .map(String::from),
     );
+    for (dir, context) in SYMBOLIC_DIRS {
+        lines.push(String::new());
+        lines.push(format!("[{dir}]"));
+        lines.push(format!("Context={context}"));
+        lines.extend(["Size=16", "MinSize=8", "MaxSize=512", "Type=Scalable"].map(String::from));
+    }
     Ok(lines.join("\n") + "\n")
 }
 
@@ -164,6 +194,43 @@ fn assemble(ctx: &Ctx, theme: &Path) -> Result<()> {
     // Adwaita's folder-open is the only thing in scalable/status.
     std::fs::create_dir_all(theme.join("scalable/status"))?;
     ctx.info(&format!("{painted} folder icons in Publicus green"));
+    add_symbolic(ctx, theme)
+}
+
+/// The Publicus symbolic icons, and the Adwaita icons that go with them.
+fn add_symbolic(ctx: &Ctx, theme: &Path) -> Result<()> {
+    for (dir, _) in SYMBOLIC_DIRS {
+        std::fs::create_dir_all(theme.join(dir))?;
+    }
+    let ours = ctx.data.join("icons/symbolic");
+    if !ours.is_dir() {
+        ctx.warn("the Publicus symbolic icons are not with the app: the small icons stay Adwaita's");
+        return Ok(());
+    }
+    let mut count = 0;
+    for context in std::fs::read_dir(&ours)?.flatten().filter(|e| e.path().is_dir()) {
+        let to = theme.join("symbolic").join(context.file_name());
+        std::fs::create_dir_all(&to)?;
+        for icon in std::fs::read_dir(context.path())?.flatten() {
+            if icon.path().extension().is_some_and(|ext| ext == "svg") {
+                std::fs::copy(icon.path(), to.join(icon.file_name()))?;
+                count += 1;
+            }
+        }
+    }
+    ctx.info(&format!("{count} symbolic icons from Publicus icon set P"));
+
+    let list = ctx.data.join("icons/from-adwaita.toml");
+    let (Some(adwaita), Ok(list)) = (adwaita(), std::fs::read_to_string(&list)) else { return Ok(()) };
+    let list: FromAdwaita = toml::from_str(&list).context("reading icons/from-adwaita.toml")?;
+    for file in list.symbolic.iter().chain(&list.colour) {
+        let (from, to) = (adwaita.join(file), theme.join(file));
+        // Kept when the theme has it already: the folders, painted green.
+        if from.is_file() && to.symlink_metadata().is_err() && !file.contains("..") {
+            std::fs::create_dir_all(to.parent().unwrap())?;
+            std::fs::copy(&from, &to)?;
+        }
+    }
     Ok(())
 }
 
@@ -176,7 +243,8 @@ pub fn install(ctx: &Ctx, force: bool) -> Result<()> {
     }
     ensure_sources(ctx, || ctx.morewaita_src().join("index.theme").is_file())?;
 
-    let version = sources_version(ctx).map(|sources| format!("{sources}\n{RECIPE}"));
+    // The app's version is part of it: the symbolic icons come with the app.
+    let version = sources_version(ctx).map(|sources| format!("{sources}\n{RECIPE}\n{}", crate::version()));
     let theme = dest.join(ICON_THEME);
     let stamp = theme.join(STAMP);
     let current = !force
@@ -244,8 +312,9 @@ mod tests {
         let index = index_theme("[Icon Theme]\nName=MoreWaita\nComment=x\nInherits=Adwaita\nDirectories=scalable/apps,scalable/places\n\n[scalable/apps]\nSize=96\n").unwrap();
         assert!(index.contains("Name=Publicus\n"));
         assert!(index.contains("Inherits=Adwaita\n"));
-        assert!(index.contains("Directories=scalable/apps,scalable/places,scalable/status\n"));
-        assert!(index.ends_with("[scalable/status]\nSize=96\nContext=Status\nMinSize=16\nMaxSize=512\nType=Scalable\n"));
+        assert!(index.contains("Directories=scalable/apps,scalable/places,scalable/status,symbolic/actions,symbolic/categories,symbolic/devices,symbolic/mimetypes,symbolic/ui\n"));
+        assert!(index.contains("\n[scalable/status]\nSize=96\nContext=Status\nMinSize=16\nMaxSize=512\nType=Scalable\n"));
+        assert!(index.ends_with("[symbolic/ui]\nContext=UI\nSize=16\nMinSize=8\nMaxSize=512\nType=Scalable\n"));
         assert!(index_theme("[Icon Theme]\nName=MoreWaita\n").is_err());
     }
 }

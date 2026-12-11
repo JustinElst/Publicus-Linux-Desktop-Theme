@@ -28,7 +28,7 @@ Install does five things, each of which can be switched off in the window:
 | Part | What happens |
 |---|---|
 | Theme | Builds `Publicus-Dark` and `Publicus-Light` into `~/.themes` and links `~/.config/gtk-4.0` (and `gtk-3.0`) to it, so libadwaita apps use it too. Files of your own in those folders are moved to `~/.local/state/publicus/`, not deleted. Builds that an earlier version made under another name, such as `Publicus-Green-Dark`, are removed. |
-| Icons | Installs the icon set you chose into `~/.local/share/icons`, with every folder in the two greens of the Publicus mark. **MoreWaita** keeps GNOME's own Adwaita icons and adds MoreWaita's icons for some 1,500 more apps in the same style (as one icon theme, `Publicus`). **Papirus** redraws nearly every app icon in its own flat style. The set that is not chosen is removed again. |
+| Icons | Installs the icon set you chose into `~/.local/share/icons`, with every folder in the two greens of the Publicus mark. **MoreWaita** keeps GNOME's own Adwaita icons and adds MoreWaita's icons for some 1,500 more apps in the same style (as one icon theme, `Publicus`); the small one-colour icons in buttons, menus and sidebars are Publicus's own there, 320 of them drawn from Publicus icon set P. **Papirus** redraws nearly every app icon in its own flat style. The set that is not chosen is removed again. |
 | Desktop settings | Selects the theme, the icons and dark or light mode (GNOME and other desktops that use `gsettings`), and the theme for GNOME Shell when the User Themes extension is on. Installs Inter and makes it the interface font, at the size the desktop had. Gives Ptyxis, GNOME's terminal, a Publicus palette, and Firefox the Publicus colours for its window and its own pages (stylesheets of your own in a Firefox profile stay; restart Firefox to see it). Starts a small user service, `publicus-follow-mode`, that keeps all of this in step with the light/dark switch. |
 | Flatpak | Lets Flatpak apps read `~/.themes` and sets `GTK_THEME` for them. An app whose own override names a theme that is gone is brought back in line. |
 | Wallpaper | Puts a wallpaper for the night and one for the day in `~/.local/share/backgrounds` and selects them. Untick it to keep your own. |
@@ -75,6 +75,7 @@ cd Publicus-Linux-Desktop-Theme
 |---|---|
 | `themes/` | The theme for GTK, GNOME Shell and Cinnamon: `build.sh` and the Sass, images and entry files in `src/`. It started as a fork of Catppuccin GTK Theme. |
 | `sources/` | The icon sources as git submodules, each pinned to a commit: MoreWaita, Papirus and the `papirus-folders` script. A clone without `--recurse-submodules` leaves them empty; `./publicus` fetches them when it first needs them. |
+| `icons/` | The Publicus symbolic icons: the small one-colour icons in buttons, menus and sidebars, as SVGs in `symbolic/`. `symbolic-map.toml` says which icon of Publicus icon set P each is drawn from, `make-symbolic.py` draws them and `check-symbolic.py` checks them in GTK 3 and GTK 4. |
 | `app/` | The app (Rust). `src/gui.rs` is the window; the other files are the install steps. |
 | `packaging/` | The AppImage build script, the desktop entry and the app icon. |
 | `publicus` | Builds the app when needed and runs it against this checkout. |
@@ -133,6 +134,8 @@ Publicus builds on other people's work. The theme's code and the icons are their
 | [MoreWaita](https://github.com/somepaulo/MoreWaita), icons for many more apps in the style of GNOME's own | Paulo Fino and contributors | GPL-3.0 |
 | [Adwaita icon theme](https://gitlab.gnome.org/GNOME/adwaita-icon-theme), whose folder icons are repainted from the copy on your computer | The GNOME Project | LGPL-3.0 or CC BY-SA 3.0 |
 | [Adwaita Colors](https://github.com/dpejoh/Adwaita-colors), where the way of recolouring Adwaita's folders comes from | dpejoh and contributors | GPL-3.0 |
+| [Lucide](https://lucide.dev) icons, which Publicus icon set P is drawn from: the small one-colour (symbolic) icons are made from P | Lucide Icons and contributors | ISC |
+| [m3e-gnome](https://github.com/maximeallanic/m3e-gnome), where the way of fitting symbolic icons in beside Adwaita's comes from | Maxime Allanic | MIT |
 | [Papirus icon theme](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme), the other icon set | Alexey Varfolomeev, Sergei Eremenko and the Papirus Development Team | GPL-3.0 |
 | [papirus-folders](https://github.com/PapirusDevelopmentTeam/papirus-folders), the script that switches Papirus's folder colour | Sergei Eremenko and the Papirus Development Team | MIT |
 | [LibSass](https://github.com/sass/libsass), built into the app to compile the theme | Hampton Catlin, Natalie Weizenbaum, Marcel Greter and contributors | MIT |

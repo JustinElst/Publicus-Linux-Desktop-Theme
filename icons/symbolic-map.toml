@@ -1,0 +1,372 @@
+# Which symbolic icon is drawn from which icon of set P.
+#
+#   <name GTK asks for> = "<icon of P>"
+#   <name GTK asks for> = { from = "<icon of P>", <options> }
+#
+# One table per folder of the icon theme (Adwaita's: actions, places, ...).
+# The names are Adwaita's, with every right-to-left variant it has: GTK asks
+# for `x-symbolic-rtl` first in a right-to-left language, so a name without
+# its variant would show the wrong way round there.
+#
+# Options: mirror = true    flip left to right
+#          rotate = 1..3    quarter turns clockwise
+#          scale = 1.2      size of the drawing (the stroke stays the same)
+#          shift = [x, y]   move, in px
+#          fill = true      closed shapes become solid
+#          fit = false      do not fit to the pixel grid
+#          stroke = 1.5     another stroke, in px
+#
+# Not here on purpose, so Adwaita's own stay: the window buttons (the GTK
+# theme draws those), and the families that must match as a set and that P
+# cannot cover in full: wifi, cellular, wired and VPN states, battery, volume
+# and with it the other sliders of the system menu (microphone level, screen
+# brightness), bluetooth, weather, night light, airplane mode, presence,
+# power profiles, checkboxes and radio buttons. Also the icons in which
+# Adwaita paints a part in the warning or error colour (missed call and with
+# it incoming and outgoing, missed and upcoming appointment, insecure channel
+# and with it secure, important mail): ours are one shape in one colour and
+# would lose that. And the names for which P has no drawing of its own, where
+# a stand-in would say something else (hardware switch off, new window,
+# find and replace, half a star).
+#
+# A dot icon (three dots, a grid of dots) is placed by hand with scale and
+# stroke, so that every dot covers whole pixels at 16 px.
+#
+# After a change:
+#   python3 icons/make-symbolic.py <P> && python3 icons/check-symbolic.py --write --p <P>
+
+[actions]
+action-unavailable-symbolic = "ban"
+application-exit-symbolic = "log-out"
+application-exit-symbolic-rtl = { from = "log-out", mirror = true }
+application-exit-rtl-symbolic = { from = "log-out", mirror = true }
+appointment-new-symbolic = "calendar-plus"
+bookmark-new-symbolic = "bookmark-plus"
+call-start-symbolic = "phone"
+call-stop-symbolic = "phone-off"
+chat-message-new-symbolic = "message-square-plus"
+color-select-symbolic = "pipette"
+contact-new-symbolic = "user-plus"
+document-edit-symbolic = "pencil"
+document-new-symbolic = "file-plus"
+document-open-symbolic = "folder-open"
+document-open-recent-symbolic = "clock"
+document-print-symbolic = "printer"
+document-properties-symbolic = "file-sliders"
+document-save-symbolic = "save"
+document-save-as-symbolic = "save-pen"
+document-send-symbolic = "send"
+edit-clear-symbolic = "delete"
+edit-clear-symbolic-rtl = { from = "delete", mirror = true }
+edit-clear-rtl-symbolic = { from = "delete", mirror = true }
+edit-clear-all-symbolic = "brush-cleaning"
+edit-copy-symbolic = "copy"
+edit-cut-symbolic = "scissors"
+edit-delete-symbolic = "trash-2"
+edit-find-symbolic = "search"
+edit-paste-symbolic = "clipboard"
+edit-redo-symbolic = { from = "redo-2", scale = 1.15 }
+edit-redo-symbolic-rtl = { from = "undo-2", scale = 1.15 }
+edit-select-all-symbolic = "square-dashed"
+edit-undo-symbolic = { from = "undo-2", scale = 1.15 }
+edit-undo-symbolic-rtl = { from = "redo-2", scale = 1.15 }
+find-location-symbolic = "locate-fixed"
+folder-new-symbolic = "folder-plus"
+font-select-symbolic = "a-large-small"
+format-indent-less-symbolic = "indent-decrease"
+format-indent-less-symbolic-rtl = { from = "indent-decrease", mirror = true }
+format-indent-less-rtl-symbolic = { from = "indent-decrease", mirror = true }
+format-indent-more-symbolic = "indent-increase"
+format-indent-more-symbolic-rtl = { from = "indent-increase", mirror = true }
+format-indent-more-rtl-symbolic = { from = "indent-increase", mirror = true }
+format-justify-center-symbolic = "align-center"
+format-justify-fill-symbolic = "align-justify"
+format-justify-left-symbolic = "align-left"
+format-justify-right-symbolic = "align-right"
+format-text-bold-symbolic = "bold"
+format-text-direction-symbolic = "pilcrow-right"
+format-text-direction-symbolic-rtl = "pilcrow-left"
+format-text-direction-ltr-symbolic = "pilcrow-right"
+format-text-direction-rtl-symbolic = "pilcrow-left"
+format-text-italic-symbolic = "italic"
+format-text-strikethrough-symbolic = "strikethrough"
+format-text-underline-symbolic = "underline"
+go-bottom-symbolic = { from = "chevron-last", rotate = 1, scale = 1.5 }
+go-down-symbolic = { from = "chevron-down", scale = 1.5 }
+go-first-symbolic = { from = "chevron-first", scale = 1.5 }
+go-first-symbolic-rtl = { from = "chevron-last", scale = 1.5 }
+go-home-symbolic = "house"
+go-last-symbolic = { from = "chevron-last", scale = 1.5 }
+go-last-symbolic-rtl = { from = "chevron-first", scale = 1.5 }
+go-next-symbolic = { from = "chevron-right", scale = 1.5 }
+go-next-symbolic-rtl = { from = "chevron-left", scale = 1.5 }
+go-previous-symbolic = { from = "chevron-left", scale = 1.5 }
+go-previous-symbolic-rtl = { from = "chevron-right", scale = 1.5 }
+go-top-symbolic = { from = "chevron-first", rotate = 1, scale = 1.5 }
+go-up-symbolic = { from = "chevron-up", scale = 1.5 }
+help-about-symbolic = "info"
+insert-image-symbolic = "image-plus"
+insert-link-symbolic = "link"
+list-add-symbolic = { from = "plus", scale = 1.25 }
+list-remove-symbolic = { from = "minus", scale = 1.25 }
+list-remove-all-symbolic = "list-x"
+mail-forward-symbolic = { from = "forward", scale = 1.2 }
+mail-forward-symbolic-rtl = { from = "reply", scale = 1.2 }
+mail-mark-junk-symbolic = "octagon-alert"
+mail-mark-notjunk-symbolic = "mail-check"
+mail-message-new-symbolic = "mail-plus"
+mail-reply-all-symbolic = { from = "reply-all", scale = 1.2 }
+mail-reply-all-symbolic-rtl = { from = "reply-all", scale = 1.2, mirror = true }
+mail-reply-all-rtl-symbolic = { from = "reply-all", scale = 1.2, mirror = true }
+mail-reply-sender-symbolic = { from = "reply", scale = 1.2 }
+mail-reply-sender-symbolic-rtl = { from = "forward", scale = 1.2 }
+mail-send-symbolic = "send"
+mail-send-receive-symbolic = "arrow-down-up"
+mark-location-symbolic = "map-pin"
+media-eject-symbolic = { from = "eject", fill = true }
+media-playback-pause-symbolic = { from = "pause", fill = true }
+media-playback-start-symbolic = { from = "play", fill = true }
+media-playback-stop-symbolic = { from = "square", fill = true }
+media-record-symbolic = { from = "circle", fill = true }
+media-seek-backward-symbolic = { from = "rewind", fill = true }
+media-seek-backward-symbolic-rtl = { from = "fast-forward", fill = true }
+media-seek-forward-symbolic = { from = "fast-forward", fill = true }
+media-seek-forward-symbolic-rtl = { from = "rewind", fill = true }
+media-skip-backward-symbolic = { from = "skip-back", fill = true }
+media-skip-backward-symbolic-rtl = { from = "skip-forward", fill = true }
+media-skip-forward-symbolic = { from = "skip-forward", fill = true }
+media-skip-forward-symbolic-rtl = { from = "skip-back", fill = true }
+media-view-subtitles-symbolic = "captions"
+object-flip-horizontal-symbolic = "flip-horizontal"
+object-flip-vertical-symbolic = "flip-vertical"
+object-rotate-left-symbolic = "rotate-ccw"
+object-rotate-right-symbolic = "rotate-cw"
+object-select-symbolic = "check"
+open-menu-symbolic = { from = "menu", scale = 1.15 }
+process-stop-symbolic = { from = "x", scale = 1.25 }
+selection-mode-symbolic = "circle-check"
+send-to-symbolic = "share"
+sidebar-show-symbolic = "panel-left"
+sidebar-show-symbolic-rtl = "panel-right"
+sidebar-show-right-symbolic = "panel-right"
+sidebar-show-right-symbolic-rtl = "panel-left"
+system-log-out-symbolic = "log-out"
+system-log-out-symbolic-rtl = { from = "log-out", mirror = true }
+system-log-out-rtl-symbolic = { from = "log-out", mirror = true }
+system-reboot-symbolic = "rotate-cw"
+system-search-symbolic = "search"
+system-shutdown-symbolic = "power"
+tab-new-symbolic = "square-plus"
+tools-check-spelling-symbolic = "spell-check"
+value-decrease-symbolic = "minus"
+value-increase-symbolic = "plus"
+view-app-grid-symbolic = { from = "grip", scale = 0.857, stroke = 1.1, fit = false }
+view-conceal-symbolic = "eye-off"
+view-fullscreen-symbolic = "maximize-2"
+view-grid-symbolic = { from = "layout-grid", fill = true }
+view-list-symbolic = { from = "layout-list", fill = true }
+view-list-symbolic-rtl = { from = "layout-list", fill = true, mirror = true }
+view-list-rtl-symbolic = { from = "layout-list", fill = true, mirror = true }
+view-list-bullet-symbolic = "list"
+view-list-bullet-symbolic-rtl = { from = "list", mirror = true }
+view-list-bullet-rtl-symbolic = { from = "list", mirror = true }
+view-list-ordered-symbolic = "list-ordered"
+view-list-ordered-symbolic-rtl = { from = "list-ordered", mirror = true }
+view-list-ordered-rtl-symbolic = { from = "list-ordered", mirror = true }
+view-more-symbolic = { from = "ellipsis-vertical", scale = 1.0714, stroke = 2.0, fit = false }
+view-more-horizontal-symbolic = { from = "ellipsis", scale = 1.0714, stroke = 2.0, fit = false }
+view-pin-symbolic = "pin"
+view-refresh-symbolic = "refresh-cw"
+view-restore-symbolic = "minimize-2"
+view-reveal-symbolic = "eye"
+view-sort-ascending-symbolic = "arrow-up-narrow-wide"
+view-sort-ascending-symbolic-rtl = { from = "arrow-up-narrow-wide", mirror = true }
+view-sort-ascending-rtl-symbolic = { from = "arrow-up-narrow-wide", mirror = true }
+view-sort-descending-symbolic = "arrow-down-wide-narrow"
+view-sort-descending-symbolic-rtl = { from = "arrow-down-wide-narrow", mirror = true }
+view-sort-descending-rtl-symbolic = { from = "arrow-down-wide-narrow", mirror = true }
+zoom-fit-best-symbolic = "fullscreen"
+zoom-in-symbolic = "zoom-in"
+zoom-out-symbolic = "zoom-out"
+
+[places]
+folder-symbolic = "folder"
+folder-documents-symbolic = "file-text"
+folder-download-symbolic = "download"
+folder-music-symbolic = "music"
+folder-pictures-symbolic = "image"
+folder-publicshare-symbolic = "share-2"
+folder-remote-symbolic = "folder"
+folder-saved-search-symbolic = "folder-search"
+folder-templates-symbolic = "layout-template"
+folder-videos-symbolic = "film"
+network-server-symbolic = "server"
+network-workgroup-symbolic = "network"
+user-bookmarks-symbolic = "bookmark"
+user-desktop-symbolic = "monitor"
+user-home-symbolic = "house"
+user-trash-symbolic = "trash-2"
+
+[devices]
+ac-adapter-symbolic = "plug"
+audio-headphones-symbolic = "headphones"
+audio-headset-symbolic = "headset"
+audio-input-microphone-symbolic = "mic"
+audio-speakers-symbolic = "speaker"
+audio-speakers-symbolic-rtl = "speaker"
+audio-speakers-rtl-symbolic = "speaker"
+auth-face-symbolic = "scan-face"
+auth-fingerprint-symbolic = "fingerprint"
+camera-photo-symbolic = "camera"
+camera-video-symbolic = "video"
+camera-web-symbolic = "webcam"
+computer-symbolic = "computer"
+computer-apple-ipad-symbolic = "tablet"
+display-projector-symbolic = "projector"
+drive-harddisk-symbolic = "hard-drive"
+drive-harddisk-ieee1394-symbolic = "hard-drive"
+drive-harddisk-solidstate-symbolic = "hard-drive"
+drive-harddisk-system-symbolic = "hard-drive"
+drive-harddisk-usb-symbolic = "hard-drive"
+drive-optical-symbolic = "disc"
+drive-removable-media-symbolic = { from = "usb", scale = 1.15 }
+input-gaming-symbolic = "gamepad-2"
+input-keyboard-symbolic = "keyboard"
+input-mouse-symbolic = "mouse"
+input-touchpad-symbolic = "touchpad"
+media-floppy-symbolic = "save"
+media-optical-symbolic = "disc"
+media-optical-bd-symbolic = "disc"
+media-optical-cd-symbolic = "disc"
+media-optical-cd-audio-symbolic = "disc"
+media-optical-dvd-symbolic = "disc"
+media-removable-symbolic = { from = "usb", scale = 1.15 }
+media-tape-symbolic = "cassette-tape"
+modem-symbolic = "router"
+phone-symbolic = "smartphone"
+phone-apple-iphone-symbolic = "smartphone"
+phone-old-symbolic = "phone"
+printer-symbolic = "printer"
+printer-network-symbolic = "printer"
+tablet-symbolic = "tablet"
+tv-symbolic = "tv"
+video-display-symbolic = "monitor"
+
+[status]
+alarm-symbolic = "alarm-clock"
+avatar-default-symbolic = "user-round"
+camera-disabled-symbolic = "camera-off"
+changes-allow-symbolic = "lock-open"
+changes-prevent-symbolic = "lock"
+content-loading-symbolic = { from = "ellipsis", scale = 1.0714, stroke = 2.0, fit = false }
+daytime-sunrise-symbolic = "sunrise"
+daytime-sunset-symbolic = "sunset"
+dialog-error-symbolic = "circle-x"
+dialog-information-symbolic = "info"
+dialog-password-symbolic = "key-round"
+dialog-question-symbolic = "circle-question-mark"
+dialog-warning-symbolic = "triangle-alert"
+folder-drag-accept-symbolic = "folder-open"
+folder-open-symbolic = "folder-open"
+folder-visiting-symbolic = "folder-open"
+image-loading-symbolic = { from = "ellipsis", scale = 1.0714, stroke = 2.0, fit = false }
+image-missing-symbolic = "image-off"
+mail-attachment-symbolic = "paperclip"
+mail-read-symbolic = "mail-open"
+mail-replied-symbolic = { from = "reply", scale = 1.2 }
+mail-replied-symbolic-rtl = { from = "forward", scale = 1.2 }
+mail-replied-rtl-symbolic = { from = "forward", scale = 1.2 }
+mail-unread-symbolic = "mail"
+media-playlist-consecutive-symbolic = { from = "arrow-right", scale = 1.2 }
+media-playlist-repeat-symbolic = "repeat"
+media-playlist-repeat-song-symbolic = "repeat-1"
+media-playlist-shuffle-symbolic = "shuffle"
+microphone-disabled-symbolic = "mic-off"
+non-starred-symbolic = "star"
+notifications-disabled-symbolic = "bell-off"
+starred-symbolic = { from = "star", fill = true }
+system-lock-screen-symbolic = "lock"
+touchpad-disabled-symbolic = "touchpad-off"
+user-trash-full-symbolic = "trash-2"
+view-wrapped-symbolic = "wrap-text"
+view-wrapped-symbolic-rtl = { from = "wrap-text", mirror = true }
+view-wrapped-rtl-symbolic = { from = "wrap-text", mirror = true }
+
+[categories]
+applications-games-symbolic = "gamepad-2"
+applications-graphics-symbolic = "palette"
+applications-science-symbolic = "flask-conical"
+applications-system-symbolic = "settings"
+applications-utilities-symbolic = "wrench"
+emoji-activities-symbolic = "volleyball"
+emoji-body-symbolic = "thumbs-up"
+emoji-flags-symbolic = "flag"
+emoji-food-symbolic = "utensils"
+emoji-nature-symbolic = "leaf"
+emoji-objects-symbolic = "lightbulb"
+emoji-people-symbolic = "smile"
+emoji-recent-symbolic = "clock"
+emoji-symbols-symbolic = "shapes"
+emoji-travel-symbolic = "car-front"
+preferences-other-symbolic = "sliders-horizontal"
+preferences-system-symbolic = "settings"
+system-help-symbolic = "life-buoy"
+
+[mimetypes]
+application-certificate-symbolic = "file-badge"
+"application-rss+xml-symbolic" = "rss"
+application-x-addon-symbolic = "puzzle"
+application-x-executable-symbolic = "file-cog"
+application-x-firmware-symbolic = "microchip"
+audio-x-generic-symbolic = "music"
+font-x-generic-symbolic = "type"
+image-x-generic-symbolic = "image"
+inode-directory-symbolic = "folder"
+package-x-generic-symbolic = "package"
+text-x-generic-symbolic = "file-text"
+video-x-generic-symbolic = "film"
+x-office-address-book-symbolic = "book-user"
+x-office-calendar-symbolic = "calendar-days"
+x-office-document-symbolic = "file-text"
+x-office-drawing-symbolic = "pen-tool"
+x-office-presentation-symbolic = "presentation"
+x-office-spreadsheet-symbolic = "sheet"
+
+[legacy]
+accessories-calculator-symbolic = "calculator"
+accessories-dictionary-symbolic = "book-open"
+accessories-text-editor-symbolic = "notepad-text"
+emblem-important-symbolic = "circle-alert"
+emblem-system-symbolic = "settings"
+help-browser-symbolic = "life-buoy"
+help-faq-symbolic = "message-circle-question-mark"
+preferences-color-symbolic = "palette"
+preferences-desktop-accessibility-symbolic = "accessibility"
+preferences-desktop-appearance-symbolic = "paintbrush"
+preferences-desktop-apps-symbolic = { from = "layout-grid", fill = true }
+preferences-desktop-display-symbolic = "monitor"
+preferences-desktop-font-symbolic = "type"
+preferences-desktop-keyboard-symbolic = "keyboard"
+preferences-desktop-keyboard-shortcuts-symbolic = "command"
+preferences-desktop-locale-symbolic = "languages"
+preferences-desktop-wallpaper-symbolic = "image"
+preferences-system-details-symbolic = "info"
+preferences-system-notifications-symbolic = "bell"
+preferences-system-privacy-symbolic = "hand"
+preferences-system-search-symbolic = "search"
+preferences-system-sharing-symbolic = "share-2"
+preferences-system-time-symbolic = "clock"
+system-users-symbolic = "users"
+text-editor-symbolic = "square-pen"
+user-info-symbolic = "circle-user"
+utilities-terminal-symbolic = "square-terminal"
+web-browser-symbolic = "globe"
+
+[ui]
+list-drag-handle-symbolic = { from = "grip-vertical", scale = 0.857, stroke = 1.1, fit = false }
+pan-down-symbolic = "chevron-down"
+pan-end-symbolic = "chevron-right"
+pan-end-symbolic-rtl = "chevron-left"
+pan-start-symbolic = "chevron-left"
+pan-start-symbolic-rtl = "chevron-right"
+pan-up-symbolic = "chevron-up"
