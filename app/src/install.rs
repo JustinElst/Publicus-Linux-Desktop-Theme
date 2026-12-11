@@ -2,7 +2,7 @@
 
 use crate::config::Config;
 use crate::ctx::Ctx;
-use crate::{desktop, icons, theme};
+use crate::{desktop, icons, theme, wallpaper};
 use anyhow::Result;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
@@ -11,13 +11,15 @@ pub enum Part {
     Theme,
     /// The chosen icon set, with its folders in Publicus green
     Icons,
-    /// Select the theme and icons in the desktop settings
+    /// Select the theme, icons, font and terminal colours on this desktop
     Settings,
     /// Let Flatpak apps read and use the theme
     Flatpak,
+    /// The Publicus wallpaper, one for the night and one for the day
+    Wallpaper,
 }
 
-pub const ALL: [Part; 4] = [Part::Theme, Part::Icons, Part::Settings, Part::Flatpak];
+pub const ALL: [Part; 5] = [Part::Theme, Part::Icons, Part::Settings, Part::Flatpak, Part::Wallpaper];
 
 pub fn run(ctx: &Ctx, cfg: &Config, parts: &[Part], force_icons: bool) -> Result<()> {
     cfg.validate()?;
@@ -32,6 +34,9 @@ pub fn run(ctx: &Ctx, cfg: &Config, parts: &[Part], force_icons: bool) -> Result
     }
     if parts.contains(&Part::Flatpak) {
         desktop::apply_flatpak(ctx, cfg)?;
+    }
+    if parts.contains(&Part::Wallpaper) {
+        wallpaper::install(ctx)?;
     }
     if parts.contains(&Part::Theme) && !ctx.dry_run {
         theme::remove_superseded(ctx, cfg)?;

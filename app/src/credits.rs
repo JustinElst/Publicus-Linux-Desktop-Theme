@@ -57,6 +57,7 @@ The app's window uses:
     by The Inter Project Authors, SIL Open Font License 1.1
     https://github.com/rsms/inter
     Bundled with its cv05 and cv08 alternates made the default shapes.
+    Also installed as the desktop's interface font.
 
   IBM Plex Mono
     by IBM Corp., SIL Open Font License 1.1

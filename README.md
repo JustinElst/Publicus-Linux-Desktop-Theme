@@ -1,6 +1,6 @@
 # Publicus desktop theme
 
-One app that gives a Linux desktop the Publicus look: a theme for GTK apps, GNOME Shell and Cinnamon drawn to the Publicus design system, icons with folders in Publicus green, and the desktop settings that switch them on.
+One app that gives a Linux desktop the Publicus look: a theme for GTK apps, GNOME Shell and Cinnamon drawn to the Publicus design system, icons with folders in Publicus green, the Inter font, terminal colours, a wallpaper, and the desktop settings that switch them on. The theme follows the desktop's light/dark switch, and **Remove** puts everything back as it was.
 
 ![The Publicus Theme app](app/docs/window-night.png)
 
@@ -15,18 +15,27 @@ chmod +x Publicus_Theme-*.AppImage
 ./Publicus_Theme-*.AppImage
 ```
 
-Pick night or day, pick the icons, and press **Install the theme**. Nothing else has to be installed first: the app carries the theme source, a Sass compiler and the icons. [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) adds it to the app grid and keeps it updated.
+Pick night or day, pick the icons, and press **Install the theme**. Nothing else has to be installed first: the app carries the theme source, a Sass compiler and the icons. [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) adds it to the app grid and keeps it updated: the AppImage says of itself that newer versions are in this repository's GitHub releases, so there is nothing to fill in.
 
-Install does four things, each of which can be switched off in the window:
+Install does five things, each of which can be switched off in the window:
 
 | Part | What happens |
 |---|---|
 | Theme | Builds `Publicus-Dark` and `Publicus-Light` into `~/.themes` and links `~/.config/gtk-4.0` (and `gtk-3.0`) to it, so libadwaita apps use it too. Files of your own in those folders are moved to `~/.local/state/publicus/`, not deleted. Builds that an earlier version made under another name, such as `Publicus-Green-Dark`, are removed. |
 | Icons | Installs the icon set you chose into `~/.local/share/icons`, with every folder in the two greens of the Publicus mark. **MoreWaita** keeps GNOME's own Adwaita icons and adds MoreWaita's icons for some 1,500 more apps in the same style (as one icon theme, `Publicus`). **Papirus** redraws nearly every app icon in its own flat style. The set that is not chosen is removed again. |
-| Desktop settings | Selects the theme, the icons and dark or light mode (GNOME and other desktops that use `gsettings`). |
-| Flatpak | Lets Flatpak apps read `~/.themes` and sets `GTK_THEME` for them. |
+| Desktop settings | Selects the theme, the icons and dark or light mode (GNOME and other desktops that use `gsettings`), and the theme for GNOME Shell when the User Themes extension is on. Installs Inter and makes it the interface font, at the size the desktop had. Gives Ptyxis, GNOME's terminal, a Publicus palette. Starts a small user service, `publicus-follow-mode`, that keeps all of this in step with the light/dark switch. |
+| Flatpak | Lets Flatpak apps read `~/.themes` and sets `GTK_THEME` for them. An app whose own override names a theme that is gone is brought back in line. |
+| Wallpaper | Puts a wallpaper for the night and one for the day in `~/.local/share/backgrounds` and selects them. Untick it to keep your own. |
 
 Apps that are open keep their old look until they are restarted.
+
+### Light and dark
+
+After an install the desktop's own switch (Quick Settings > Dark Style) is all you need. Open libadwaita and GTK 4 apps change at once: `~/.config/gtk-4.0/gtk.css` holds both modes (GTK 4.20 or newer). GTK 3 apps, GNOME Shell, the Papirus icons and the wallpaper change with them. Flatpak apps take the other mode the next time they start.
+
+### Remove
+
+**Remove** in the window, or `publicus remove`, takes the look off again. The first install notes what every setting was (`~/.local/state/publicus/before.toml`); Remove puts those back, restores files of your own that were moved aside, and deletes what was installed: the theme, icons, font, palette, wallpapers and the service. A setting you changed yourself in the meantime is left as you set it.
 
 ## Commands
 
@@ -35,7 +44,8 @@ The window is the default. The same actions work from a terminal, with the AppIm
 | Command | Does |
 |---|---|
 | `publicus` | Opens the window. |
-| `publicus install` | Installs everything. `--only theme,icons` or `--skip flatpak` narrows it; `--dry-run` only says what it would do. |
+| `publicus install` | Installs everything. `--only theme,icons` or `--skip wallpaper` narrows it; `--dry-run` only says what it would do. |
+| `publicus remove` | Takes the look off and puts the desktop back as it was. `--dry-run` only says what it would do. |
 | `publicus status` | Shows the settings and whether the desktop matches them. |
 | `publicus build --dest DIR` | Builds the theme into a folder without installing it. |
 | `publicus update` | Brings in newer sources (checkout only, see below). `--check` only reports. |
@@ -121,7 +131,7 @@ Publicus builds on other people's work. The theme's code and the icons are their
 | [papirus-folders](https://github.com/PapirusDevelopmentTeam/papirus-folders), the script that switches Papirus's folder colour | Sergei Eremenko and the Papirus Development Team | MIT |
 | [LibSass](https://github.com/sass/libsass), built into the app to compile the theme | Hampton Catlin, Natalie Weizenbaum, Marcel Greter and contributors | MIT |
 | [Lucide](https://lucide.dev) icons, redrawn as Publicus icon set P, in the app's window | Lucide Icons and contributors | ISC |
-| [Inter](https://github.com/rsms/inter) and [IBM Plex Mono](https://github.com/IBM/plex), the app's typefaces | The Inter Project Authors; IBM Corp. | OFL-1.1 |
+| [Inter](https://github.com/rsms/inter) and [IBM Plex Mono](https://github.com/IBM/plex), the app's typefaces; Inter is also installed as the desktop's interface font | The Inter Project Authors; IBM Corp. | OFL-1.1 |
 | [egui](https://github.com/emilk/egui), the app's window toolkit | Emil Ernerfeldt and contributors | MIT or Apache-2.0 |
 
 The AppImage carries each licence in `usr/share/publicus/licenses/`, and `publicus credits` prints this list.

@@ -2,28 +2,38 @@
 
 use crate::config::Config;
 use crate::ctx::Ctx;
-use crate::util;
+use crate::{follow, font, state, terminal, util};
 use anyhow::Result;
 use std::path::PathBuf;
 use std::process::Command;
 
-const INTERFACE: &str = "org.gnome.desktop.interface";
+pub const INTERFACE: &str = "org.gnome.desktop.interface";
 const USER_THEME: &str = "org.gnome.shell.extensions.user-theme";
 
 pub fn get(schema: &str, key: &str) -> Option<String> {
     util::query("gsettings", &["get", schema, key]).map(|v| v.trim_matches('\'').to_string())
 }
 
-fn has_key(schema: &str, key: &str) -> bool {
+pub fn has_key(schema: &str, key: &str) -> bool {
     util::query("gsettings", &["list-keys", schema])
         .map(|keys| keys.lines().any(|k| k == key))
         .unwrap_or(false)
 }
 
-fn set(ctx: &Ctx, schema: &str, key: &str, value: &str) -> Result<()> {
+/// The name a setting goes by in the record of what was set before.
+pub fn record_key(schema: &str, key: &str) -> String {
+    format!("gsettings {schema} {key}")
+}
+
+/// Change a setting, after noting what it was so `remove` can put it back.
+/// `schema` may carry a path (`schema:/path/`).
+pub fn set(ctx: &Ctx, schema: &str, key: &str, value: &str) -> Result<()> {
     if ctx.dry_run {
         ctx.info(&format!("would set {key} to {value}"));
         return Ok(());
+    }
+    if let Some(was) = util::query("gsettings", &["get", schema, key]) {
+        state::remember(ctx, &record_key(schema, key), &was)?;
     }
     util::run(Command::new("gsettings").args(["set", schema, key, value]))?;
     ctx.info(&format!("{key} = {value}"));
@@ -60,7 +70,26 @@ pub fn apply_settings(ctx: &Ctx, cfg: &Config, rebuilt: bool) -> Result<()> {
         }
         None => {}
     }
+    font::install(ctx)?;
+    terminal::install(ctx)?;
+    follow::install(ctx, cfg)?;
     Ok(())
+}
+
+/// The mode the desktop is in right now: `dark` or `light`.
+pub fn current_variant() -> Option<&'static str> {
+    let scheme = get(INTERFACE, "color-scheme")?;
+    Some(if scheme == "prefer-dark" { "dark" } else { "light" })
+}
+
+/// Once the theme follows the desktop's switch, the desktop says which
+/// mode it is, not the settings file.
+pub fn adopt_mode(ctx: &Ctx, cfg: &mut Config) {
+    if follow::installed(ctx) {
+        if let Some(variant) = current_variant() {
+            cfg.theme.variant = variant.to_string();
+        }
+    }
 }
 
 const USER_THEME_EXTENSION: &str = "user-theme@gnome-shell-extensions.gcampax.github.com";
@@ -70,7 +99,7 @@ const USER_THEME_EXTENSION: &str = "user-theme@gnome-shell-extensions.gcampax.gi
 /// the system's schemas. Installed for one user (from
 /// extensions.gnome.org), the extension brings its own schema folder,
 /// which plain `gsettings` does not look in.
-fn user_theme_schema(ctx: &Ctx) -> Option<Option<PathBuf>> {
+pub fn user_theme_schema(ctx: &Ctx) -> Option<Option<PathBuf>> {
     if has_key(USER_THEME, "name") {
         return Some(None);
     }
@@ -93,17 +122,24 @@ pub fn shell_theme(ctx: &Ctx) -> Option<String> {
     Some(value.trim_matches('\'').to_string())
 }
 
-fn set_shell_theme(ctx: &Ctx, schemadir: Option<&std::path::Path>, theme: &str) -> Result<()> {
+pub const SHELL_RECORD: &str = "shell-theme";
+
+pub fn set_shell_theme(ctx: &Ctx, schemadir: Option<&std::path::Path>, theme: &str) -> Result<()> {
+    // No name is the Shell's own style.
+    let named = if theme.is_empty() { "its own style" } else { theme };
     if ctx.dry_run {
-        ctx.info(&format!("would set the GNOME Shell theme to {theme}"));
+        ctx.info(&format!("would set the GNOME Shell theme to {named}"));
         return Ok(());
+    }
+    if let Some(was) = shell_theme(ctx) {
+        state::remember(ctx, SHELL_RECORD, &was)?;
     }
     let mut cmd = Command::new("gsettings");
     if let Some(dir) = schemadir {
         cmd.arg("--schemadir").arg(dir);
     }
     util::run(cmd.args(["set", USER_THEME, "name", theme]))?;
-    ctx.info(&format!("GNOME Shell theme = {theme}"));
+    ctx.info(&format!("GNOME Shell theme = {named}"));
     Ok(())
 }
 
@@ -126,6 +162,10 @@ pub fn apply_flatpak(ctx: &Ctx, cfg: &Config) -> Result<()> {
     if ctx.dry_run {
         ctx.info(&format!("would run {}", util::show(&cmd)));
     } else {
+        let global = std::fs::read_to_string(flatpak_overrides(ctx).join("global")).unwrap_or_default();
+        state::remember(ctx, FLATPAK_THEME_RECORD, override_theme(&global).unwrap_or(""))?;
+        let reads_themes = cfg.flatpak.filesystems.iter().all(|dir| global.contains(&format!("{dir};")));
+        state::remember(ctx, FLATPAK_ACCESS_RECORD, if reads_themes { "yes" } else { "no" })?;
         util::run(&mut cmd)?;
         ctx.info(&format!("applied: {}", util::show(&cmd)));
     }
@@ -133,6 +173,74 @@ pub fn apply_flatpak(ctx: &Ctx, cfg: &Config) -> Result<()> {
         drop_stray_themes(ctx)?;
     }
     Ok(())
+}
+
+pub const FLATPAK_THEME_RECORD: &str = "flatpak GTK_THEME";
+pub const FLATPAK_ACCESS_RECORD: &str = "flatpak reads the themes";
+
+/// Take the app's part out of the override for all Flatpak apps: the
+/// GTK_THEME goes back to what it was (or away), and so does the access to
+/// the theme folder when the app was the one to give it.
+pub fn remove_flatpak(ctx: &Ctx, cfg: &Config, before: &std::collections::BTreeMap<String, String>) -> Result<()> {
+    let file = flatpak_overrides(ctx).join("global");
+    let Ok(text) = std::fs::read_to_string(&file) else { return Ok(()) };
+    let ours = override_theme(&text).is_some_and(|theme| theme.starts_with(&format!("{}-", cfg.theme.name)));
+    let mut rest = text.clone();
+    if ours {
+        rest = match before.get(FLATPAK_THEME_RECORD).filter(|was| !was.is_empty() && theme_exists(ctx, was)) {
+            Some(was) => text
+                .lines()
+                .map(|l| if l.starts_with("GTK_THEME=") { format!("GTK_THEME={was}") } else { l.to_string() })
+                .collect::<Vec<_>>()
+                .join("\n")
+                + "\n",
+            None => without_theme(&text),
+        };
+    }
+    if before.get(FLATPAK_ACCESS_RECORD).map(String::as_str) == Some("no") {
+        rest = without_access(&rest, &cfg.flatpak.filesystems);
+    }
+    if rest == text {
+        return Ok(());
+    }
+    if rest.trim().is_empty() {
+        std::fs::remove_file(&file)?;
+    } else {
+        std::fs::write(&file, rest)?;
+    }
+    ctx.info("Flatpak apps no longer get the theme");
+    Ok(())
+}
+
+/// `text` without the folders in `dirs` on its `filesystems=` line, and
+/// without that line (and an emptied [Context]) when nothing is left.
+fn without_access(text: &str, dirs: &[String]) -> String {
+    let mut lines: Vec<String> = Vec::new();
+    for line in text.lines() {
+        match line.strip_prefix("filesystems=") {
+            Some(list) => {
+                let kept: Vec<&str> =
+                    list.split(';').filter(|dir| !dir.is_empty() && !dirs.iter().any(|d| d == dir)).collect();
+                if !kept.is_empty() {
+                    lines.push(format!("filesystems={};", kept.join(";")));
+                }
+            }
+            None => lines.push(line.to_string()),
+        }
+    }
+    let mut kept: Vec<&str> = Vec::new();
+    for (i, line) in lines.iter().enumerate() {
+        let empty_group = line.trim() == "[Context]"
+            && lines[i + 1..].iter().find(|l| !l.trim().is_empty()).map_or(true, |l| l.starts_with('['));
+        if !empty_group {
+            kept.push(line);
+        }
+    }
+    let mut out = kept.join("\n").trim().to_string();
+    if !out.is_empty() {
+        out.push('\n');
+    }
+    out
 }
 
 /// Where Flatpak keeps this user's overrides: `global` for every app and
@@ -149,7 +257,7 @@ fn override_theme(text: &str) -> Option<&str> {
     Some(value.split(':').next().unwrap_or(value).trim())
 }
 
-fn theme_exists(ctx: &Ctx, name: &str) -> bool {
+pub fn theme_exists(ctx: &Ctx, name: &str) -> bool {
     // Built into GTK, so there is no folder to find.
     if matches!(name, "Adwaita" | "Adwaita-dark" | "HighContrast" | "HighContrastInverse" | "Default") {
         return true;
@@ -243,6 +351,13 @@ mod tests {
     fn removes_only_the_theme_from_an_override() {
         let both = "[Context]\nfilesystems=~/.themes;\n\n[Environment]\nGTK_THEME=Old\n";
         assert_eq!(without_theme(both), "[Context]\nfilesystems=~/.themes;\n");
+        let access = "[Context]\nfilesystems=~/.themes;/tmp;\n\n[Environment]\nFOO=bar\n";
+        assert_eq!(
+            without_access(access, &["~/.themes".to_string()]),
+            "[Context]\nfilesystems=/tmp;\n\n[Environment]\nFOO=bar\n"
+        );
+        let only = "[Context]\nfilesystems=~/.themes;\n\n[Environment]\nFOO=bar\n";
+        assert_eq!(without_access(only, &["~/.themes".to_string()]), "[Environment]\nFOO=bar\n");
         let more = "[Environment]\nGTK_THEME=Old\nFOO=bar\n";
         assert_eq!(without_theme(more), "[Environment]\nFOO=bar\n");
         assert_eq!(without_theme("[Environment]\nGTK_THEME=Old\n"), "");

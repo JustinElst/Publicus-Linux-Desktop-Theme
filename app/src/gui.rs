@@ -6,7 +6,7 @@
 use crate::config::Config;
 use crate::ctx::{Ctx, Level};
 use crate::install::{self, Part};
-use crate::{credits, status, update};
+use crate::{credits, desktop, font, remove, status, update};
 use anyhow::Result;
 use eframe::egui::{
     self, pos2, vec2, Align, Align2, Color32, CornerRadius, FontFamily, FontId, Layout, Margin,
@@ -314,6 +314,18 @@ fn primary_button(ui: &mut Ui, t: &Tokens, name: &'static str, label: &str) -> R
     response
 }
 
+/// A secondary button: an outline, for the action beside the green one.
+fn quiet_button(ui: &mut Ui, t: &Tokens, label: &str) -> Response {
+    let text = galley(ui, inter(label, 14.0, 20.0, 500.0).color(t.text), f32::INFINITY);
+    let (rect, response) = ui.allocate_exact_size(vec2(16.0 + text.size().x + 16.0, 36.0), Sense::click());
+    let fill = if response.hovered() || response.is_pointer_button_down_on() { t.sunken } else { t.panel };
+    ui.painter().rect_filled(rect, R_CONTROL, fill);
+    ui.painter().rect_stroke(rect, R_CONTROL, Stroke::new(1.0, t.border_control), StrokeKind::Inside);
+    ui.painter().galley(pos2(rect.left() + 16.0, rect.center().y - text.size().y / 2.0), text, t.text);
+    focus_ring(ui, &response, rect, R_CONTROL as f32, t);
+    response
+}
+
 /// An icon-only button, for the few actions known without words (IC-02).
 fn icon_button(ui: &mut Ui, t: &Tokens, name: &'static str, says: &str) -> Response {
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(32.0), Sense::click());
@@ -465,7 +477,7 @@ fn install_fonts(ctx: &egui::Context) {
     // Inter is bundled with cv05 and cv08 baked in (TY-03): see
     // assets/fonts/bake-features.py.
     let faces: [(&str, &'static [u8], FontFamily); 3] = [
-        ("Inter", include_bytes!("../assets/fonts/Inter-Variable.ttf"), FontFamily::Proportional),
+        ("Inter", font::INTER, FontFamily::Proportional),
         (
             "IBM Plex Mono",
             include_bytes!("../assets/fonts/IBMPlexMono-Regular.ttf"),
@@ -498,11 +510,12 @@ enum Run {
 }
 
 /// What each part of an install does, in one line.
-const PARTS: [(&str, &str); 4] = [
+const PARTS: [(&str, &str); 5] = [
     ("Theme", "Builds the theme and links it for GTK 4 and GTK 3 apps."),
     ("Icons", "Copies the chosen icons and colours the folders green."),
-    ("Desktop settings", "Switches this desktop to the theme, the icons and the mode."),
+    ("Desktop settings", "Sets the theme, icons, font and terminal colours here."),
     ("Flatpak apps", "Lets sandboxed apps read the theme and use it."),
+    ("Wallpaper", "A Publicus wallpaper for the night and one for the day."),
 ];
 
 struct App {
@@ -511,7 +524,11 @@ struct App {
     config_path: PathBuf,
     status: Vec<status::Line>,
     status_for: Option<Config>,
-    parts: [bool; 4],
+    parts: [bool; 5],
+    /// The bar asks "sure?" before it removes anything.
+    confirm_remove: bool,
+    /// What the run in progress, or the last one, was doing.
+    removing: bool,
     log: Vec<(Level, String)>,
     run: Run,
     tx: Sender<Msg>,
@@ -536,6 +553,7 @@ impl App {
         cc.egui_ctx.set_style_of(egui::Theme::Dark, style_for(true));
         cc.egui_ctx.set_style_of(egui::Theme::Light, style_for(false));
         let (mut cfg, config_path) = Config::load(&ctx)?;
+        desktop::adopt_mode(&ctx, &mut cfg);
         match std::env::var("PUBLICUS_APPEARANCE").as_deref() {
             Ok("day") => cfg.theme.variant = "light".into(),
             Ok("night") => cfg.theme.variant = "dark".into(),
@@ -548,7 +566,9 @@ impl App {
             config_path,
             status: Vec::new(),
             status_for: None,
-            parts: [true; 4],
+            parts: [true; 5],
+            confirm_remove: false,
+            removing: false,
             log: Vec::new(),
             run: Run::Idle,
             tx,
@@ -586,10 +606,22 @@ impl App {
     }
 
     fn start_install(&mut self, egui_ctx: &egui::Context) {
+        self.start(egui_ctx, false);
+    }
+
+    fn start_remove(&mut self, egui_ctx: &egui::Context) {
+        self.confirm_remove = false;
+        self.start(egui_ctx, true);
+    }
+
+    fn start(&mut self, egui_ctx: &egui::Context, removing: bool) {
         self.log.clear();
-        if let Err(err) = self.cfg.save_user(&self.ctx).map(|path| self.config_path = path) {
-            self.run = Run::Failed(format!("{err:#}"));
-            return;
+        self.removing = removing;
+        if !removing {
+            if let Err(err) = self.cfg.save_user(&self.ctx).map(|path| self.config_path = path) {
+                self.run = Run::Failed(format!("{err:#}"));
+                return;
+            }
         }
         self.run = Run::Running;
         let parts: Vec<Part> = install::ALL
@@ -607,7 +639,12 @@ impl App {
         }));
         let cfg = self.cfg.clone();
         std::thread::spawn(move || {
-            let result = install::run(&ctx, &cfg, &parts, false).map_err(|e| format!("{e:#}"));
+            let result = if removing {
+                remove::run(&ctx, &cfg)
+            } else {
+                install::run(&ctx, &cfg, &parts, false)
+            }
+            .map_err(|e| format!("{e:#}"));
             let _ = tx.send(Msg::Finished(result));
             repaint.request_repaint();
         });
@@ -743,14 +780,19 @@ impl App {
             if let Run::Failed(err) = &self.run {
                 // Say what happened and what to do next (VO-02).
                 let mut lines = err.lines();
-                let first = lines.next().unwrap_or("The install stopped.").to_string();
+                let what = if self.removing { "removal" } else { "install" };
+                let first = lines.next().unwrap_or("no reason was given").to_string();
                 let rest: Vec<&str> = lines.collect();
                 note(ui, t, Note::Failed, |ui| {
-                    ui.label(inter(format!("The install stopped: {first}"), 14.0, 20.0, 400.0).color(t.text));
+                    ui.label(inter(format!("The {what} stopped: {first}"), 14.0, 20.0, 400.0).color(t.text));
                     if !rest.is_empty() {
                         ui.label(mono(rest.join("\n")).color(t.muted));
                     }
-                    let next = "Fix what it names, then install again. Parts that finished stay as they are.";
+                    let next = if self.removing {
+                        "Fix what it names, then remove again. What was already put back stays put back."
+                    } else {
+                        "Fix what it names, then install again. Parts that finished stay as they are."
+                    };
                     ui.label(inter(next, 14.0, 20.0, 400.0).color(t.text));
                 });
                 if !self.log.is_empty() {
@@ -833,18 +875,38 @@ impl App {
         kade_box(ui, KADE_ROW, t.raised, t.border_subtle, Some(shadow), margin, |ui| {
             let running = self.run == Run::Running;
             let any_part = self.parts.iter().any(|on| *on);
+            let installed = self.status.iter().any(|line| line.label == "Installed" && line.ok == Some(true));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.spacing_mut().item_spacing.x = 16.0;
-                let install = ui
-                    .add_enabled_ui(!running && any_part, |ui| {
-                        primary_button(ui, t, "download", "Install the theme")
-                    })
-                    .inner;
-                if install.clicked() {
-                    self.start_install(ui.ctx());
+                ui.spacing_mut().item_spacing.x = 12.0;
+                if self.confirm_remove {
+                    // Removing is asked twice; the answer that changes nothing is nearest.
+                    if quiet_button(ui, t, "Keep it").clicked() {
+                        self.confirm_remove = false;
+                    }
+                    if quiet_button(ui, t, "Remove").clicked() {
+                        self.start_remove(ui.ctx());
+                    }
+                } else {
+                    let install = ui
+                        .add_enabled_ui(!running && any_part, |ui| {
+                            primary_button(ui, t, "download", "Install the theme")
+                        })
+                        .inner;
+                    if install.clicked() {
+                        self.start_install(ui.ctx());
+                    }
+                    if installed && !running && quiet_button(ui, t, "Remove").clicked() {
+                        self.confirm_remove = true;
+                    }
                 }
+                ui.add_space(4.0);
                 let help = match (&self.run, any_part) {
+                    _ if self.confirm_remove => {
+                        "Remove the theme, icons, font and wallpaper, and put this desktop back as it was before?"
+                    }
+                    (Run::Running, _) if self.removing => "Removing, and putting the desktop back as it was.",
                     (Run::Running, _) => "Installing. The icons take the longest the first time.",
+                    (Run::Done, _) if self.removing => "Removed. Apps that are open keep the look until they are restarted.",
                     (_, false) => "Tick at least one part to install.",
                     (Run::Done, _) => "Installed. Apps that are open take the new look after a restart.",
                     _ => "Builds the theme from its sources and switches this desktop to it.",
@@ -1066,7 +1128,7 @@ pub fn run(ctx: Ctx) -> Result<()> {
             let (w, h) = size.split_once('x')?;
             Some([w.parse().ok()?, h.parse().ok()?])
         })
-        .unwrap_or([980.0, 840.0]);
+        .unwrap_or([980.0, 880.0]);
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("Publicus Theme")

@@ -17,7 +17,7 @@ use std::process::Command;
 
 /// The stamp a set leaves in a theme folder it installed. It tells which
 /// sources the icons were made from, and that the folder is ours to replace.
-const STAMP: &str = ".publicus-icons";
+pub const STAMP: &str = ".publicus-icons";
 
 /// The sources in `sources/`, in the order they are listed.
 const SOURCES: [&str; 3] = ["morewaita", "papirus-icon-theme", "papirus-folders"];
@@ -68,6 +68,28 @@ pub fn install(ctx: &Ctx, cfg: &Config, force: bool) -> Result<()> {
         "papirus" => papirus::install(ctx, cfg, force),
         _ => morewaita::install(ctx, force),
     }
+}
+
+/// Remove every icon theme this program installed, whichever set is
+/// chosen. For taking the whole look off again.
+pub fn remove_all(ctx: &Ctx) -> Result<()> {
+    let dest = ctx.icons_dest();
+    let mut gone: Vec<&str> = Vec::new();
+    if dest.join(crate::config::ICON_THEME).join(STAMP).is_file() {
+        gone.push(crate::config::ICON_THEME);
+    }
+    if dest.join("Papirus").join(STAMP).is_file() {
+        gone.extend(["Papirus", "Papirus-Dark", "Papirus-Light"]);
+        // What papirus-folders noted about the folder colour.
+        util::remove(&ctx.config_dir().join("papirus-folders"))?;
+    }
+    for name in &gone {
+        util::remove(&dest.join(name))?;
+    }
+    if !gone.is_empty() {
+        ctx.info(&format!("removed {} from {}", gone.join(", "), ctx.short(&dest)));
+    }
+    papirus::remove_from_old_place(ctx)
 }
 
 /// Remove icons this program installed and no longer uses: the set that is

@@ -3,7 +3,7 @@
 
 use crate::config::Config;
 use crate::ctx::Ctx;
-use crate::util;
+use crate::{follow, util};
 use anyhow::{bail, Context, Result};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -106,7 +106,8 @@ fn link_config(ctx: &Ctx, cfg: &Config) -> Result<()> {
             }
             std::fs::create_dir_all(&config)?;
             if let Ok(meta) = link.symlink_metadata() {
-                if meta.file_type().is_symlink() {
+                if meta.file_type().is_symlink() || (meta.is_file() && follow::is_ours(&link)) {
+                    // A link, or the stylesheet with both modes from last time.
                     std::fs::remove_file(&link)?;
                 } else {
                     // A real file or folder: someone's own CSS or an old copy. Keep it.
@@ -125,6 +126,9 @@ fn link_config(ctx: &Ctx, cfg: &Config) -> Result<()> {
                 .with_context(|| format!("linking {}", link.display()))?;
         }
     }
+    // Where GTK can read it, one stylesheet with both modes takes the place
+    // of the link, so open apps follow the light/dark switch.
+    follow::both_modes(ctx, cfg)?;
     Ok(())
 }
 

@@ -2,7 +2,7 @@
 
 use crate::config::Config;
 use crate::ctx::Ctx;
-use crate::{desktop, icons, util};
+use crate::{desktop, follow, icons, util};
 
 pub struct Line {
     pub label: &'static str,
@@ -39,11 +39,27 @@ pub fn collect(ctx: &Ctx, cfg: &Config, config_path: &std::path::Path) -> Vec<Li
 
     let css = ctx.config_dir().join("gtk-4.0/gtk.css");
     let linked = std::fs::read_link(&css).map(|t| t.starts_with(&theme_dir)).unwrap_or(false);
+    let both = follow::has_both_modes(ctx);
     add(
         "libadwaita apps",
-        if linked { "~/.config/gtk-4.0 links to the theme" } else { "~/.config/gtk-4.0 is not linked to the theme" }.into(),
-        Some(linked),
+        if both {
+            "~/.config/gtk-4.0 holds both modes of the theme"
+        } else if linked {
+            "~/.config/gtk-4.0 links to the theme"
+        } else {
+            "~/.config/gtk-4.0 is not linked to the theme"
+        }
+        .into(),
+        Some(linked || both),
     );
+    if built {
+        let follows = follow::installed(ctx);
+        add(
+            "Mode switch",
+            if follows { "the theme follows light and dark" } else { "not followed yet" }.into(),
+            Some(follows),
+        );
+    }
 
     if util::has("gsettings") {
         let iface = "org.gnome.desktop.interface";
@@ -57,7 +73,7 @@ pub fn collect(ctx: &Ctx, cfg: &Config, config_path: &std::path::Path) -> Vec<Li
         }
         if let Some(value) = desktop::shell_theme(ctx) {
             let ok = value == theme;
-            add("GNOME Shell", value, Some(ok));
+            add("GNOME Shell", if value.is_empty() { "its own style".into() } else { value }, Some(ok));
         } else if util::has("gnome-shell") {
             add("GNOME Shell", "its own style: the User Themes extension is missing".into(), Some(false));
         }

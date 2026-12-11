@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3840 2160" width="3840" height="2160" preserveAspectRatio="xMidYMid slice">
+  <title>Publicus Noordzee</title>
+  <rect width="3840" height="2160" fill="#0A0F13"/>
+  <rect y="1296" width="3840" height="864" fill="#0C1217"/>
+  <rect y="1294" width="3840" height="4" fill="#2E3A46"/>
+  <rect x="0" y="1306" width="3840" height="2" fill="#2E3A46" opacity="1.00"/>
+  <rect x="0" y="1319" width="3840" height="2" fill="#2E3A46" opacity="1.00"/>
+  <rect x="0" y="1335" width="3840" height="3" fill="#2E3A46" opacity="1.00"/>
+  <rect x="0" y="1356" width="3840" height="3" fill="#2E3A46" opacity="1.00"/>
+  <rect x="0" y="1383" width="3840" height="3" fill="#2E3A46" opacity="1.00"/>
+  <rect x="0" y="1417" width="3840" height="3" fill="#2E3A46" opacity="1.00"/>
+  <rect x="0" y="1461" width="3840" height="4" fill="#222D37" opacity="0.84"/>
+  <rect x="0" y="1518" width="3840" height="4" fill="#222D37" opacity="0.81"/>
+  <rect x="0" y="1590" width="3840" height="4" fill="#222D37" opacity="0.79"/>
+  <rect x="0" y="1682" width="3840" height="5" fill="#222D37" opacity="0.76"/>
+  <rect x="0" y="1800" width="3840" height="5" fill="#222D37" opacity="0.74"/>
+  <rect x="0" y="1951" width="3840" height="5" fill="#222D37" opacity="0.71"/>
+  <rect x="0" y="2145" width="3840" height="6" fill="#222D37" opacity="0.68"/>
+  <rect x="2313" y="1291" width="120" height="10" fill="#3DCB7A"/>
+  <rect x="2313" y="1322" width="120" height="4" fill="#0E7A3E"/>
+</svg>

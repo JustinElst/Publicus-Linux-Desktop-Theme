@@ -6,14 +6,20 @@ mod config;
 mod credits;
 mod ctx;
 mod desktop;
+mod follow;
+mod font;
 mod gui;
 mod icons;
 mod install;
+mod remove;
 mod sass;
+mod state;
 mod status;
+mod terminal;
 mod theme;
 mod update;
 mod util;
+mod wallpaper;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -75,6 +81,8 @@ enum Cmd {
         #[arg(long)]
         no_install: bool,
     },
+    /// Take the look off again and put the desktop back as it was
+    Remove,
     /// Show what is configured and what is installed
     Status,
     /// Who made the theme and the icons
@@ -109,7 +117,8 @@ fn run(cli: Cli) -> Result<()> {
     match cli.command.unwrap_or(Cmd::Gui) {
         Cmd::Gui => gui::run(ctx),
         Cmd::Install { only, skip, force_icons } => {
-            let (cfg, _) = Config::load(&ctx)?;
+            let (mut cfg, _) = Config::load(&ctx)?;
+            desktop::adopt_mode(&ctx, &mut cfg);
             let parts: Vec<Part> = install::ALL
                 .into_iter()
                 .filter(|p| (only.is_empty() || only.contains(p)) && !skip.contains(p))
@@ -124,8 +133,13 @@ fn run(cli: Cli) -> Result<()> {
             ctx.info(&format!("built {}", names.join(", ")));
             Ok(())
         }
-        Cmd::Update { check, no_install } => {
+        Cmd::Remove => {
             let (cfg, _) = Config::load(&ctx)?;
+            remove::run(&ctx, &cfg)
+        }
+        Cmd::Update { check, no_install } => {
+            let (mut cfg, _) = Config::load(&ctx)?;
+            desktop::adopt_mode(&ctx, &mut cfg);
             let outcome = update::run(&ctx, check)?;
             if !check && !no_install && outcome.changed {
                 install::run(&ctx, &cfg, &install::ALL, false)?;
@@ -136,7 +150,8 @@ fn run(cli: Cli) -> Result<()> {
             Ok(())
         }
         Cmd::Status => {
-            let (cfg, path) = Config::load(&ctx)?;
+            let (mut cfg, path) = Config::load(&ctx)?;
+            desktop::adopt_mode(&ctx, &mut cfg);
             for line in status::collect(&ctx, &cfg, &path) {
                 let mark = match line.ok {
                     Some(true) => "ok",
