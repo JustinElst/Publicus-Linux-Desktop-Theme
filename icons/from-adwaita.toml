@@ -26,7 +26,6 @@ symbolic = [
     "symbolic/status/computer-fail-symbolic.svg",  # hidden by computer-symbolic
     "symbolic/actions/document-print-preview-symbolic.svg",  # hidden by document-print-symbolic
     "symbolic/actions/edit-find-replace-symbolic.svg",  # hidden by edit-find-symbolic
-    "symbolic/status/keyboard-brightness-symbolic.svg",  # hidden by MoreWaita's keyboard-symbolic
     "symbolic/legacy/preferences-desktop-multitasking-symbolic.svg",  # hidden by MoreWaita's preferences-desktop-symbolic
     "symbolic/legacy/preferences-desktop-remote-desktop-symbolic.svg",  # hidden by MoreWaita's preferences-desktop-symbolic
     "symbolic/legacy/preferences-desktop-screensaver-symbolic.svg",  # hidden by MoreWaita's preferences-desktop-symbolic

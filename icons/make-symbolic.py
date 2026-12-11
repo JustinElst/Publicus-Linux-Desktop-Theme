@@ -12,14 +12,28 @@ the same files, byte for byte, with the same skia-pathops (the icons here were
 made with 0.9.2); another version may round a curve differently.
 
 What it reads:  icons/symbolic-map.toml, one line per icon: the name GTK asks
-                for on the left, the icon of set P it is drawn from on the right.
+                for on the left, the icon it is drawn from on the right. That
+                icon comes from set P, or from icons/p-variants/ when P does
+                not have it (draw-p-variants.py draws those, in P's manner).
 What it writes: icons/symbolic/<context>/<name>.svg, and it removes the icons
                 there that the map no longer names.
 
 Set P is drawn on a 24 grid with a stroke of 2. GTK 3, GNOME Shell and GTK 4
 before 4.20 colour a symbolic icon by forcing the *fill* of its shapes, so every
-icon leaves here as one filled <path> on a 16 by 16 canvas, written the way
+icon leaves here as filled <path>s on a 16 by 16 canvas, written the way
 Adwaita writes its own: no stroke, no style, no group, no editor data.
+
+Nearly every icon is one path. An icon gets more, as Adwaita's do, when part
+of it is dimmed or stands in a state colour:
+  <path fill="#2e3436" d=.../>                        the text colour
+  <path fill="#2e3436" fill-opacity="0.35" d=.../>    dimmed: the unlit bars of a signal
+  <path fill="#33d17a" d=... class="success"/>        the success colour of the theme,
+                                                      likewise warning and error
+A source icon asks for these with opacity="0.35" or class="..." on a shape,
+the map with `class` for a whole icon. Two more marks in a source icon:
+fill="currentColor" makes a shape solid (the charge in a battery), and
+data-clear="true" marks a sign laid over the drawing (an x, a slash): the
+rest is cut away for CLEAR px around it, so the sign stays readable.
 
 How an icon is made:
  1. Read the shapes of the P icon as centre lines, each with its own line cap
@@ -52,15 +66,26 @@ except ImportError:
 HERE = Path(__file__).resolve().parent
 MAP = HERE / "symbolic-map.toml"
 OUT = HERE / "symbolic"
+VARIANTS = HERE / "p-variants"  # icons drawn for this theme in the manner of P
 
 GRID = 24.0  # the canvas of set P
 SIZE = 16.0  # the canvas of a symbolic icon
 STROKE = 1.75  # stroke in px at 16 px (P: 2 on 24, which would be 1.33; Adwaita: 2)
 FILL = "#2e3436"  # what Adwaita writes; GTK replaces it by the text colour
+# How a path of each layer is written, again as Adwaita does. The colour of a
+# class is only what a program shows that knows no classes.
+PATHS = {
+    "": f'<path fill="{FILL}" d="{{d}}"/>',
+    "dim": f'<path fill="{FILL}" fill-opacity="0.35" d="{{d}}"/>',
+    "success": '<path fill="#33d17a" d="{d}" class="success"/>',
+    "warning": '<path fill="#ff7800" d="{d}" class="warning"/>',
+    "error": '<path fill="#e01b24" d="{d}" class="error"/>',
+}
 # Outlines are worked out at this many units per pixel: Skia strokes and merges
 # with tolerances meant for device pixels.
 UNITS = 64.0
 CONIC_TOLERANCE = 0.25  # in those units: 1/256 px
+CLEAR = 1.0  # px that a drawing keeps away from a badge laid over it
 SVG_NS = "{http://www.w3.org/2000/svg}"
 
 
@@ -239,8 +264,24 @@ def rect(x, y, w, h, rx, ry):
     )
 
 
+LAYERS = ("", "dim", "success", "warning", "error")
+DIM = "0.35"  # the opacity of a dimmed part, in a source and in the result
+
+
 def read_icon(path):
-    """A P icon as a list of shapes: (subpaths, cap, join)."""
+    """A P icon as a list of shapes: (subpaths, cap, join, look).
+
+    `look` is (layer, solid, clear). P itself has none of the three: every
+    part is a stroke in the one colour. The icons of p-variants/ may mark a
+    part, in plain SVG that a browser draws the same way:
+      opacity="0.35"        dimmed: the unlit bars of a signal ("dim")
+      class="warning"       painted in the warning colour of the theme, when
+                            there is one; also "error" and "success"
+      fill="currentColor"   solid: the level in a battery
+    and with one thing a browser does not act on:
+      data-clear="true"     a badge or a slash laid over the drawing: the
+                            other parts are cut away a pixel around it, as P
+                            cuts them by hand in wifi-off or wifi-lock"""
     root = ET.parse(path).getroot()
     if root.get("viewBox") != "0 0 24 24":
         raise ValueError(f"{path.name}: expected a 24 by 24 viewBox")
@@ -250,9 +291,19 @@ def read_icon(path):
     shapes = []
     for el in root:
         tag = el.tag.removeprefix(SVG_NS)
-        for attr in ("transform", "fill", "stroke", "stroke-width", "style", "opacity"):
+        for attr in ("transform", "stroke", "stroke-width", "style"):
             if el.get(attr) is not None:
                 raise ValueError(f"{path.name}: <{tag} {attr}=...> is not handled")
+        layer = el.get("class", "")
+        if el.get("opacity") is not None:
+            if el.get("opacity") != DIM or layer:
+                raise ValueError(f"{path.name}: <{tag}> can be dimmed with opacity=\"{DIM}\" and nothing else")
+            layer = "dim"
+        if layer not in LAYERS or el.get("fill") not in (None, "currentColor"):
+            raise ValueError(f"{path.name}: <{tag}> has a class or a fill that is not handled")
+        if el.get("data-clear") not in (None, "true"):
+            raise ValueError(f"{path.name}: <{tag} data-clear=...> can only be \"true\"")
+        look = (layer, el.get("fill") == "currentColor", el.get("data-clear") == "true")
         num = lambda key: float(el.get(key, "0"))  # noqa: E731
         if tag == "path":
             subpaths = parse_path(el.get("d"))
@@ -270,7 +321,7 @@ def read_icon(path):
             subpaths = parse_path("M" + el.get("points") + ("Z" if tag == "polygon" else ""))
         else:
             raise ValueError(f"{path.name}: <{tag}> is not handled")
-        shapes.append((subpaths, el.get("stroke-linecap", cap0), el.get("stroke-linejoin", join0)))
+        shapes.append((subpaths, el.get("stroke-linecap", cap0), el.get("stroke-linejoin", join0), look))
     return shapes
 
 
@@ -283,8 +334,9 @@ def map_points(shapes, fn):
             [([(seg[0], *[fn(p) for p in seg[1:]]) for seg in segs], closed) for segs, closed in subpaths],
             cap,
             join,
+            look,
         )
-        for subpaths, cap, join in shapes
+        for subpaths, cap, join, look in shapes
     ]
 
 
@@ -322,7 +374,7 @@ def dot(segs, size):
     return ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)
 
 
-def stems(shapes, axis, dot_size):
+def stems(shapes, axis, dot_size, level=None):
     """The places along one axis (0: x, 1: y) that should sit on the pixel
     grid: {coordinate: weight}. A stroke running straight across the other
     axis counts for its length; the turning point of a curve, the end of an
@@ -335,7 +387,12 @@ def stems(shapes, axis, dot_size):
         found[key] = found.get(key, 0.0) + weight
 
     other = 1 - axis
-    for subpaths, _cap, _join in shapes:
+    for subpaths, _cap, _join, (_layer, solid, _clear) in shapes:
+        if solid and level == "xy"[axis]:
+            # This solid part shows an amount along this axis (the charge of
+            # a battery): where it ends is not for the grid to decide. It
+            # moves along with the strokes around it.
+            continue
         for segs, closed in subpaths:
             centre = dot(segs, dot_size)
             if centre:
@@ -517,12 +574,13 @@ def warp(placed):
     return fn
 
 
-def fit(shapes, stroke, dot_size=NOMINAL):
-    """The shapes (in px) fitted to the pixel grid for this stroke."""
-    fx = warp(fit_axis(stems(shapes, 0, dot_size), stroke))
-    fy = warp(fit_axis(stems(shapes, 1, dot_size), stroke))
+def fit(shapes, stroke, dot_size=NOMINAL, level=None):
+    """The shapes (in px) fitted to the pixel grid for this stroke. `level`
+    ("x" or "y") is the axis along which solid parts show an amount."""
+    fx = warp(fit_axis(stems(shapes, 0, dot_size, level), stroke))
+    fy = warp(fit_axis(stems(shapes, 1, dot_size, level), stroke))
     out = []
-    for subpaths, cap, join in shapes:
+    for subpaths, cap, join, look in shapes:
         moved = []
         for segs, closed in subpaths:
             centre = dot(segs, dot_size)
@@ -532,7 +590,7 @@ def fit(shapes, stroke, dot_size=NOMINAL):
             else:
                 fn = lambda p: (fx(p[0]), fy(p[1]))  # noqa: E731
             moved.append(([(seg[0], *[fn(p) for p in seg[1:]]) for seg in segs], closed))
-        out.append((moved, cap, join))
+        out.append((moved, cap, join, look))
     return out
 
 
@@ -552,12 +610,12 @@ JOINS = {
 
 def parts(shapes, stroke, fill, dot_size, uneven=0.0):
     """The outlines to merge, one Skia path each (UNITS per pixel): every
-    shape stroked on its own, the inside of dots and, with `fill`, the inside
-    of all closed shapes.
+    shape stroked on its own, the inside of dots and of solid shapes and,
+    with `fill`, the inside of all closed shapes.
     `uneven` makes each next stroke that fraction wider than the one before,
     so that no two outlines lie exactly on each other."""
     out = []
-    for number, (subpaths, cap, join) in enumerate(shapes):
+    for number, (subpaths, cap, join, (_layer, solid, _clear)) in enumerate(shapes):
         line = pathops.Path()
         for segs, closed in subpaths:
             one = pathops.Path()
@@ -575,7 +633,7 @@ def parts(shapes, stroke, fill, dot_size, uneven=0.0):
                 one.close()
                 # A dot is solid in P (a circle as wide as its stroke). At
                 # another stroke its outline alone would be a ring.
-                if fill or dot(segs, dot_size):
+                if fill or solid or dot(segs, dot_size):
                     inside = pathops.Path()
                     inside.addPath(one)
                     inside.fillType = pathops.FillType.WINDING
@@ -665,6 +723,17 @@ def outline(shapes, stroke, fill=False, dot_size=NOMINAL):
     raise ValueError("Skia could not merge the outlines of this icon")
 
 
+def cut(shape, hole):
+    """The shape without what lies in the hole, checked: what is left and
+    what was taken must add up to the shape."""
+    kwargs = {"fix_winding": True, "keep_starting_points": False}
+    left = pathops.op(shape, hole, pathops.PathOp.DIFFERENCE, **kwargs)
+    taken = pathops.op(shape, hole, pathops.PathOp.INTERSECTION, **kwargs)
+    if abs(abs(left.area) + abs(taken.area) - abs(shape.area)) > (0.1 * UNITS) ** 2:
+        raise ValueError("Skia could not cut the drawing away around its badge")
+    return left
+
+
 def fmt(value):
     """A coordinate the short way Adwaita writes them: 3 decimals, no '0.'."""
     text = f"{value:.3f}".rstrip("0").rstrip(".")
@@ -705,14 +774,31 @@ def path_data(path, mirror=False):
     return "".join(out)
 
 
-def make(shapes, stroke=STROKE, fit_to_grid=True, mirror=False, scale=1.0, shift=(0.0, 0.0), rotate=0, fill=False):
+def make(
+    shapes,
+    stroke=STROKE,
+    fit_to_grid=True,
+    mirror=False,
+    scale=1.0,
+    shift=(0.0, 0.0),
+    rotate=0,
+    fill=False,
+    layer="",
+    level=None,
+):
     """One icon: P shapes on the 24 grid -> the text of the svg file.
 
     rotate: quarter turns clockwise (0-3), before anything else.
     scale:  size of the drawing against plain 24 -> 16; the stroke stays.
     shift:  (x, y) in px, before fitting to the grid.
     mirror: flip left to right, for right-to-left variants.
-    fill:   closed shapes become solid (a filled star, a solid play button)."""
+    fill:   closed shapes become solid (a filled star, a solid play button).
+    layer:  "warning", "error", "success" or "dim" for every part of the
+            icon that is not marked itself.
+    level:  "x" or "y": the solid parts show an amount along that axis, and
+            their ends there are not fitted to the grid (see `stems`)."""
+    if layer:
+        shapes = [(sub, cap, join, (look[0] or layer, *look[1:])) for sub, cap, join, look in shapes]
     k = SIZE / GRID * scale
     mid = GRID / 2
     for _ in range(rotate % 4):
@@ -723,18 +809,37 @@ def make(shapes, stroke=STROKE, fit_to_grid=True, mirror=False, scale=1.0, shift
 
     shapes = map_points(shapes, place)
     if fit_to_grid:
-        shapes = fit(shapes, stroke, NOMINAL * scale)
-    d = path_data(outline(shapes, stroke, fill, NOMINAL * scale), mirror)
+        shapes = fit(shapes, stroke, NOMINAL * scale, level)
+    # One path for each layer there is, the plain one first, as Adwaita
+    # writes its icons that have a dimmed or a coloured part.
+    dot_size = NOMINAL * scale
+    badges = [shape for shape in shapes if shape[3][2]]
+    hole = outline(badges, stroke + 2 * CLEAR, fill, dot_size) if badges else None
+    paths = []
+    for layer in LAYERS:
+        plain = [shape for shape in shapes if shape[3][0] == layer and not shape[3][2]]
+        badge = [shape for shape in shapes if shape[3][0] == layer and shape[3][2]]
+        merged = pathops.Path()
+        if plain:
+            merged = outline(plain, stroke, fill, dot_size)
+            if hole is not None:
+                merged = cut(merged, hole)
+        if badge:
+            merged.addPath(outline(badge, stroke, fill, dot_size))  # it lies in the hole: nothing to merge
+        d = path_data(merged, mirror)
+        if d:
+            paths.append(PATHS[layer].format(d=d))
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" width="16px" height="16px" viewBox="0 0 16 16">'
-        f'<path fill="{FILL}" d="{d}"/></svg>\n'
+        + "".join(paths)
+        + "</svg>\n"
     )
 
 
 # --------------------------------------------------------------------- map
 
 
-OPTIONS = {"mirror", "scale", "shift", "fit", "stroke", "rotate", "fill"}
+OPTIONS = {"mirror", "scale", "shift", "fit", "stroke", "rotate", "fill", "class", "level"}
 
 
 def read_map(path=MAP):
@@ -761,6 +866,14 @@ def read_map(path=MAP):
     return entries
 
 
+def find_source(p_dir, source):
+    """The file of a source icon: in set P, else in p-variants/. None if in neither."""
+    for folder in (p_dir, VARIANTS):
+        if (folder / f"{source}.svg").is_file():
+            return folder / f"{source}.svg"
+    return None
+
+
 def settings(options, stroke=STROKE, fit=True):
     """The arguments of `make` for one line of the map."""
     return {
@@ -771,6 +884,8 @@ def settings(options, stroke=STROKE, fit=True):
         "shift": tuple(options.get("shift", (0.0, 0.0))),
         "rotate": options.get("rotate", 0),
         "fill": options.get("fill", False),
+        "layer": options.get("class", ""),
+        "level": options.get("level"),
     }
 
 
@@ -787,14 +902,17 @@ def main():
     if not (args.p / "folder.svg").is_file():
         sys.exit(f"{args.p} does not look like icon set P: no folder.svg in it")
     entries = read_map(args.map)
-    missing = sorted({source for _, _, source, _ in entries if not (args.p / f"{source}.svg").is_file()})
+    missing = sorted({source for _, _, source, _ in entries if not find_source(args.p, source)})
     if missing:
-        sys.exit("not in icon set P: " + ", ".join(missing))
+        sys.exit("not in icon set P nor in p-variants: " + ", ".join(missing))
+    both = sorted(v.stem for v in VARIANTS.glob("*.svg") if (args.p / v.name).is_file())
+    if both:
+        sys.exit("in p-variants under a name that icon set P has too: " + ", ".join(both))
 
     wanted, cache = {}, {}
     for context, name, source, options in entries:
         if source not in cache:
-            cache[source] = read_icon(args.p / f"{source}.svg")
+            cache[source] = read_icon(find_source(args.p, source))
         try:
             svg = make(cache[source], **settings(options, args.stroke, not args.no_fit))
         except ValueError as err:

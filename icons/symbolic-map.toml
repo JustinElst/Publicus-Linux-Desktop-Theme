@@ -8,32 +8,55 @@
 # for `x-symbolic-rtl` first in a right-to-left language, so a name without
 # its variant would show the wrong way round there.
 #
-# Options: mirror = true    flip left to right
-#          rotate = 1..3    quarter turns clockwise
-#          scale = 1.2      size of the drawing (the stroke stays the same)
-#          shift = [x, y]   move, in px
-#          fill = true      closed shapes become solid
-#          fit = false      do not fit to the pixel grid
-#          stroke = 1.5     another stroke, in px
+# An icon that set P does not have comes from p-variants/, drawn in the manner
+# of P by draw-p-variants.py: a battery at 40 %, wifi at two bars of four.
 #
-# Not here on purpose, so Adwaita's own stay: the window buttons (the GTK
-# theme draws those), and the families that must match as a set and that P
-# cannot cover in full: wifi, cellular, wired and VPN states, battery, volume
-# and with it the other sliders of the system menu (microphone level, screen
-# brightness), bluetooth, weather, night light, airplane mode, presence,
-# power profiles, checkboxes and radio buttons. Also the icons in which
-# Adwaita paints a part in the warning or error colour (missed call and with
-# it incoming and outgoing, missed and upcoming appointment, insecure channel
-# and with it secure, important mail): ours are one shape in one colour and
-# would lose that. And the names for which P has no drawing of its own, where
-# a stand-in would say something else (hardware switch off, new window,
-# find and replace, half a star).
+# Options: mirror = true      flip left to right
+#          rotate = 1..3      quarter turns clockwise
+#          scale = 1.2        size of the drawing (the stroke stays the same)
+#          shift = [x, y]     move, in px
+#          fill = true        closed shapes become solid
+#          fit = false        do not fit to the pixel grid
+#          stroke = 1.5       another stroke, in px
+#          class = "error"    the whole icon in a state colour of the theme
+#                             (error, warning, success), as Adwaita paints it
+#          level = "x"        the solid parts show an amount along x (or y):
+#                             their ends there are left where they are drawn
+#
+# Not here on purpose, so Adwaita's own stay: the window buttons, checkboxes
+# and radio buttons (the GTK theme draws those). Icons in which Adwaita paints
+# a part in the warning or error colour and P has no drawing with such a part
+# (missed call and with it incoming and outgoing, missed and upcoming
+# appointment, insecure channel and with it secure, important mail). And
+# names for which P has no drawing of its own, where a stand-in would say
+# something else (new window, find and replace, half a star).
 #
 # A dot icon (three dots, a grid of dots) is placed by hand with scale and
 # stroke, so that every dot covers whole pixels at 16 px.
 #
 # After a change:
-#   python3 icons/make-symbolic.py <P> && python3 icons/check-symbolic.py --write --p <P>
+#   python3 icons/draw-p-variants.py        (when a drawing of p-variants changed)
+#   python3 icons/make-symbolic.py <P>
+#   python3 icons/check-symbolic.py --write --p <P>
+
+# Families that are covered whole or not at all: an icon of the top bar must
+# not change its hand between one state and the next. check-symbolic.py fails
+# when Adwaita has a name in one of these that is not in this file.
+families = [
+    "audio-volume",
+    "microphone",
+    "battery",
+    "network",
+    "bluetooth",
+    "camera",
+    "airplane-mode",
+    "night-light",
+    "display-brightness",
+    "keyboard-brightness",
+    "power-profile",
+    "location-services",
+    "weather",
+]
 
 [actions]
 action-unavailable-symbolic = "ban"
@@ -188,6 +211,7 @@ view-sort-descending-rtl-symbolic = { from = "arrow-down-wide-narrow", mirror = 
 zoom-fit-best-symbolic = "fullscreen"
 zoom-in-symbolic = "zoom-in"
 zoom-out-symbolic = "zoom-out"
+camera-switch-symbolic = "switch-camera"
 
 [places]
 folder-symbolic = "folder"
@@ -251,6 +275,11 @@ printer-network-symbolic = "printer"
 tablet-symbolic = "tablet"
 tv-symbolic = "tv"
 video-display-symbolic = "monitor"
+battery-symbolic = "battery-full"
+bluetooth-symbolic = "bluetooth"
+network-cellular-symbolic = "radio-tower"
+network-wired-symbolic = "ethernet-port"
+network-wireless-symbolic = "wifi"
 
 [status]
 alarm-symbolic = "alarm-clock"
@@ -282,6 +311,7 @@ media-playlist-repeat-symbolic = "repeat"
 media-playlist-repeat-song-symbolic = "repeat-1"
 media-playlist-shuffle-symbolic = "shuffle"
 microphone-disabled-symbolic = "mic-off"
+camera-hardware-disabled-symbolic = "camera-switched-off"
 non-starred-symbolic = "star"
 notifications-disabled-symbolic = "bell-off"
 starred-symbolic = { from = "star", fill = true }
@@ -291,6 +321,160 @@ user-trash-full-symbolic = "trash-2"
 view-wrapped-symbolic = "wrap-text"
 view-wrapped-symbolic-rtl = { from = "wrap-text", mirror = true }
 view-wrapped-rtl-symbolic = { from = "wrap-text", mirror = true }
+battery-action-symbolic = { from = "battery-x", class = "error" }
+battery-caution-symbolic = { from = "battery-warning", class = "warning" }
+battery-level-0-symbolic = { from = "battery-warning", class = "error" }
+battery-level-0-charging-symbolic = { from = "battery-charging-0", level = "x" }
+battery-level-0-plugged-in-symbolic = { from = "battery-plugged-0", level = "x" }
+battery-level-10-symbolic = { from = "battery-level-10", level = "x" }
+battery-level-10-charging-symbolic = { from = "battery-charging-10", level = "x" }
+battery-level-10-plugged-in-symbolic = { from = "battery-plugged-10", level = "x" }
+battery-level-20-symbolic = { from = "battery-level-20", level = "x" }
+battery-level-20-charging-symbolic = { from = "battery-charging-20", level = "x" }
+battery-level-20-plugged-in-symbolic = { from = "battery-plugged-20", level = "x" }
+battery-level-30-symbolic = { from = "battery-level-30", level = "x" }
+battery-level-30-charging-symbolic = { from = "battery-charging-30", level = "x" }
+battery-level-30-plugged-in-symbolic = { from = "battery-plugged-30", level = "x" }
+battery-level-40-symbolic = { from = "battery-level-40", level = "x" }
+battery-level-40-charging-symbolic = { from = "battery-charging-40", level = "x" }
+battery-level-40-plugged-in-symbolic = { from = "battery-plugged-40", level = "x" }
+battery-level-50-symbolic = { from = "battery-level-50", level = "x" }
+battery-level-50-charging-symbolic = { from = "battery-charging-50", level = "x" }
+battery-level-50-plugged-in-symbolic = { from = "battery-plugged-50", level = "x" }
+battery-level-60-symbolic = { from = "battery-level-60", level = "x" }
+battery-level-60-charging-symbolic = { from = "battery-charging-60", level = "x" }
+battery-level-60-plugged-in-symbolic = { from = "battery-plugged-60", level = "x" }
+battery-level-70-symbolic = { from = "battery-level-70", level = "x" }
+battery-level-70-charging-symbolic = { from = "battery-charging-70", level = "x" }
+battery-level-70-plugged-in-symbolic = { from = "battery-plugged-70", level = "x" }
+battery-level-80-symbolic = { from = "battery-level-80", level = "x" }
+battery-level-80-charging-symbolic = { from = "battery-charging-80", level = "x" }
+battery-level-80-plugged-in-symbolic = { from = "battery-plugged-80", level = "x" }
+battery-level-90-symbolic = { from = "battery-level-90", level = "x" }
+battery-level-90-charging-symbolic = { from = "battery-charging-90", level = "x" }
+battery-level-90-plugged-in-symbolic = { from = "battery-plugged-90", level = "x" }
+battery-level-100-symbolic = { from = "battery-level-100", level = "x" }
+battery-level-100-plugged-in-symbolic = { from = "battery-plugged-100", level = "x" }
+battery-level-100-charged-symbolic = { from = "battery-charged", level = "x" }
+battery-low-symbolic = { from = "battery-level-20", level = "x" }
+battery-missing-symbolic = "battery-question-mark"
+audio-volume-muted-symbolic = "volume-x"
+audio-volume-muted-symbolic-rtl = { from = "volume-x", mirror = true }
+audio-volume-muted-rtl-symbolic = { from = "volume-x", mirror = true }
+audio-volume-low-symbolic = "volume"
+audio-volume-low-symbolic-rtl = { from = "volume", mirror = true }
+audio-volume-low-rtl-symbolic = { from = "volume", mirror = true }
+audio-volume-medium-symbolic = "volume-1"
+audio-volume-medium-symbolic-rtl = { from = "volume-1", mirror = true }
+audio-volume-medium-rtl-symbolic = { from = "volume-1", mirror = true }
+audio-volume-high-symbolic = "volume-2"
+audio-volume-high-symbolic-rtl = { from = "volume-2", mirror = true }
+audio-volume-high-rtl-symbolic = { from = "volume-2", mirror = true }
+audio-volume-overamplified-symbolic = "volume-3"
+audio-volume-overamplified-symbolic-rtl = { from = "volume-3", mirror = true }
+audio-volume-overamplified-rtl-symbolic = { from = "volume-3", mirror = true }
+microphone-hardware-disabled-symbolic = "mic-switched-off"
+microphone-sensitivity-muted-symbolic = "mic-off"
+microphone-sensitivity-low-symbolic = "mic-level-1"
+microphone-sensitivity-medium-symbolic = "mic-level-2"
+microphone-sensitivity-high-symbolic = "mic-level-3"
+network-wireless-acquiring-symbolic = "wifi-ellipsis"
+network-wireless-connected-symbolic = "wifi"
+network-wireless-disabled-symbolic = "wifi-off"
+network-wireless-encrypted-symbolic = "lock"
+network-wireless-hardware-disabled-symbolic = "wifi-switched-off"
+network-wireless-hotspot-symbolic = "radio"
+network-wireless-no-route-symbolic = "wifi-question-mark"
+network-wireless-offline-symbolic = "wifi-x"
+network-wireless-signal-none-symbolic = "wifi-signal-0"
+network-wireless-signal-weak-symbolic = "wifi-signal-1"
+network-wireless-signal-ok-symbolic = "wifi-signal-2"
+network-wireless-signal-good-symbolic = "wifi-signal-3"
+network-wireless-signal-excellent-symbolic = "wifi"
+network-wired-acquiring-symbolic = "ethernet-port-ellipsis"
+network-wired-disconnected-symbolic = "ethernet-port-x"
+network-wired-no-route-symbolic = "ethernet-port-question-mark"
+network-vpn-symbolic = "shield"
+network-vpn-acquiring-symbolic = "shield-ellipsis"
+network-vpn-disabled-symbolic = "shield-off"
+network-vpn-disconnected-symbolic = "shield-x"
+network-vpn-no-route-symbolic = "shield-question-mark"
+network-cellular-2g-symbolic = "signal-2g"
+network-cellular-3g-symbolic = "signal-3g"
+network-cellular-4g-symbolic = "signal-4g"
+network-cellular-5g-symbolic = "signal-5g"
+network-cellular-edge-symbolic = { from = "signal-e", scale = 1.2 }
+network-cellular-gprs-symbolic = { from = "signal-g", scale = 1.2 }
+network-cellular-hspa-symbolic = { from = "signal-h", scale = 1.2 }
+network-cellular-connected-symbolic = "radio-tower"
+network-cellular-acquiring-symbolic = "signal-ellipsis"
+network-cellular-acquiring-symbolic-rtl = { from = "signal-ellipsis", mirror = true }
+network-cellular-acquiring-rtl-symbolic = { from = "signal-ellipsis", mirror = true }
+network-cellular-disabled-symbolic = "signal-off"
+network-cellular-disabled-symbolic-rtl = { from = "signal-off", mirror = true }
+network-cellular-disabled-rtl-symbolic = { from = "signal-off", mirror = true }
+network-cellular-hardware-disabled-symbolic = "signal-switched-off"
+network-cellular-hardware-disabled-symbolic-rtl = { from = "signal-switched-off", mirror = true }
+network-cellular-hardware-disabled-rtl-symbolic = { from = "signal-switched-off", mirror = true }
+network-cellular-no-route-symbolic = "signal-question-mark"
+network-cellular-no-route-symbolic-rtl = { from = "signal-question-mark", mirror = true }
+network-cellular-no-route-rtl-symbolic = { from = "signal-question-mark", mirror = true }
+network-cellular-offline-symbolic = "signal-x"
+network-cellular-offline-symbolic-rtl = { from = "signal-x", mirror = true }
+network-cellular-offline-rtl-symbolic = { from = "signal-x", mirror = true }
+network-cellular-signal-none-symbolic = "signal-level-0"
+network-cellular-signal-none-symbolic-rtl = { from = "signal-level-0", mirror = true }
+network-cellular-signal-none-rtl-symbolic = { from = "signal-level-0", mirror = true }
+network-cellular-signal-weak-symbolic = "signal-level-1"
+network-cellular-signal-weak-symbolic-rtl = { from = "signal-level-1", mirror = true }
+network-cellular-signal-weak-rtl-symbolic = { from = "signal-level-1", mirror = true }
+network-cellular-signal-ok-symbolic = "signal-level-2"
+network-cellular-signal-ok-symbolic-rtl = { from = "signal-level-2", mirror = true }
+network-cellular-signal-ok-rtl-symbolic = { from = "signal-level-2", mirror = true }
+network-cellular-signal-good-symbolic = "signal-level-3"
+network-cellular-signal-good-symbolic-rtl = { from = "signal-level-3", mirror = true }
+network-cellular-signal-good-rtl-symbolic = { from = "signal-level-3", mirror = true }
+network-cellular-signal-excellent-symbolic = "signal"
+network-cellular-signal-excellent-symbolic-rtl = { from = "signal", mirror = true }
+network-cellular-signal-excellent-rtl-symbolic = { from = "signal", mirror = true }
+network-error-symbolic = "arrow-right-left-alert"
+network-idle-symbolic = "arrow-right-left-idle"
+network-no-route-symbolic = "arrow-right-left-question-mark"
+network-offline-symbolic = "arrow-right-left-x"
+network-receive-symbolic = "arrow-right-left-in"
+network-receive-symbolic-rtl = { from = "arrow-right-left-in", mirror = true }
+network-transmit-symbolic = "arrow-right-left-out"
+network-transmit-symbolic-rtl = { from = "arrow-right-left-out", mirror = true }
+network-transmit-receive-symbolic = "arrow-right-left"
+bluetooth-acquiring-symbolic = "bluetooth-searching"
+bluetooth-active-symbolic = "bluetooth"
+bluetooth-disabled-symbolic = "bluetooth-off"
+bluetooth-disconnected-symbolic = "bluetooth-x"
+bluetooth-hardware-disabled-symbolic = "bluetooth-switched-off"
+airplane-mode-symbolic = "plane"
+airplane-mode-disabled-symbolic = "plane-off"
+night-light-symbolic = "sun-moon"
+night-light-disabled-symbolic = "sun-moon-off"
+display-brightness-symbolic = "sun"
+keyboard-brightness-symbolic = "keyboard-light"
+power-profile-balanced-symbolic = "scale"
+power-profile-performance-symbolic = "gauge"
+power-profile-power-saver-symbolic = "leaf"
+location-services-active-symbolic = "map-pin"
+location-services-disabled-symbolic = "map-pin-off"
+weather-clear-symbolic = "sun"
+weather-clear-night-symbolic = "moon"
+weather-few-clouds-symbolic = "cloud-sun"
+weather-few-clouds-night-symbolic = "cloud-moon"
+weather-fog-symbolic = "cloud-fog"
+weather-overcast-symbolic = "cloudy"
+weather-severe-alert-symbolic = "cloud-alert"
+weather-showers-scattered-symbolic = "cloud-drizzle"
+weather-showers-symbolic = "cloud-rain"
+weather-snow-symbolic = "cloud-snow"
+weather-storm-symbolic = "cloud-lightning"
+weather-tornado-symbolic = "tornado"
+weather-windy-symbolic = "wind"
 
 [categories]
 applications-games-symbolic = "gamepad-2"
@@ -361,6 +545,15 @@ text-editor-symbolic = "square-pen"
 user-info-symbolic = "circle-user"
 utilities-terminal-symbolic = "square-terminal"
 web-browser-symbolic = "globe"
+battery-caution-charging-symbolic = { from = "battery-charging-10", level = "x" }
+battery-empty-charging-symbolic = { from = "battery-charging-0", level = "x" }
+battery-empty-symbolic = { from = "battery-warning", class = "error" }
+battery-full-charged-symbolic = { from = "battery-charged", level = "x" }
+battery-full-charging-symbolic = { from = "battery-charging-100", level = "x" }
+battery-full-symbolic = { from = "battery-level-100", level = "x" }
+battery-good-charging-symbolic = { from = "battery-charging-60", level = "x" }
+battery-good-symbolic = { from = "battery-level-60", level = "x" }
+battery-low-charging-symbolic = { from = "battery-charging-20", level = "x" }
 
 [ui]
 list-drag-handle-symbolic = { from = "grip-vertical", scale = 0.857, stroke = 1.1, fit = false }

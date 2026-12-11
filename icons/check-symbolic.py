@@ -13,6 +13,15 @@ PyGObject, pycairo, GTK 3 and GTK 4 with their `broadwayd` and
 `gtk4-broadwayd`: the windows are drawn on a private display of its own, so
 nothing shows on the screen and no setting of the desktop is read or changed.
 
+What is checked. The files are written as make-symbolic.py writes them; every
+name is Adwaita's and sits in Adwaita's folder; a name has all the
+right-to-left variants Adwaita has; a family named under `families` in the map
+is covered whole (an icon of the top bar must not change its hand from one
+state to the next). With --p: each icon is its source drawn with strokes,
+dimmed parts and cut-away signs included. With --sheets: GTK finds each name
+in our theme, in the text colour, drawn as the file says; a dimmed part and a
+part in a state colour come out as they do in Adwaita's icon of the same name.
+
 Why icons/from-adwaita.toml exists. GTK (3 and 4) and GNOME Shell look an icon
 up theme by theme, and in each theme they try every name of the request before
 they go on to the next theme. The Publicus theme comes before Adwaita, so:
@@ -50,9 +59,15 @@ OURS = HERE / "symbolic"
 FROM_ADWAITA = HERE / "from-adwaita.toml"
 MOREWAITA = HERE.parent / "sources" / "morewaita"
 
+# What a file may be: the plain path, then a dimmed one, then the coloured
+# ones, each at most once and at least one of them. No stroke anywhere: GTK 3
+# and GNOME Shell colour an icon by its fill.
+D = r'd="[MLQCZ0-9. -]+"'
 SVG = re.compile(
     r'<svg xmlns="http://www\.w3\.org/2000/svg" width="16px" height="16px" viewBox="0 0 16 16">'
-    r'<path fill="#2e3436" d="[MLQCZ0-9. -]+"/></svg>\n'
+    rf'(?=<path)(<path fill="#2e3436" {D}/>)?(<path fill="#2e3436" fill-opacity="0\.35" {D}/>)?'
+    rf'(<path fill="#33d17a" {D} class="success"/>)?(<path fill="#ff7800" {D} class="warning"/>)?'
+    rf'(<path fill="#e01b24" {D} class="error"/>)?</svg>\n'
 )
 # Adwaita's own sections, for the folders MoreWaita's index does not have.
 CONTEXTS = {
@@ -201,7 +216,7 @@ def static_checks(icons, adwaita, morewaita, write):
         if not path.is_file():
             problems.append(f"{name}: in the map but not made (run make-symbolic.py)")
         elif not SVG.fullmatch(path.read_text()):
-            problems.append(f"{name}: not one filled path on a 16 px canvas")
+            problems.append(f"{name}: not filled paths on a 16 px canvas, written as make-symbolic.py writes them")
     for name, path in files.items():
         if name not in icons or icons[name][0] != path.parent.name:
             problems.append(f"{path.relative_to(HERE)}: not in the map (run make-symbolic.py)")
@@ -215,6 +230,16 @@ def static_checks(icons, adwaita, morewaita, write):
     for name in sorted(adw):
         if name not in icons and plain(name) != name and plain(name) in icons:
             problems.append(f"{name}: Adwaita has this right-to-left variant of {plain(name)}, the map does not")
+
+    with open(MAP, "rb") as fh:
+        families = tomllib.load(fh).get("families", [])
+    for family in families:
+        members = {n for n in adw if n.startswith(family + "-")}
+        missing = sorted(members - set(icons))
+        if missing and len(missing) < len(members):
+            problems.append(f"the {family} family is covered in part: Adwaita also has " + ", ".join(missing))
+        if not members:
+            problems.append(f"families: Adwaita has no {family} icons")
 
     symbolic, colour = needed_from_adwaita(icons, adwaita, morewaita)
     text = from_adwaita_text(symbolic, colour, adwaita)
@@ -255,9 +280,12 @@ def compare_with_p(icons, p_dir):
     caps = {"round": cairo.LINE_CAP_ROUND, "square": cairo.LINE_CAP_SQUARE, "butt": cairo.LINE_CAP_BUTT}
     joins = {"round": cairo.LINE_JOIN_ROUND, "miter": cairo.LINE_JOIN_MITER, "bevel": cairo.LINE_JOIN_BEVEL}
     problems = []
+    worst = 0
     for name, (context, options) in icons.items():
         o = ms.settings({k: v for k, v in options.items() if k != "from"})
-        shapes = ms.read_icon(p_dir / f"{options['from']}.svg")
+        shapes = ms.read_icon(ms.find_source(p_dir, options["from"]))
+        if o["layer"]:
+            shapes = [(sub, cap, join, (look[0] or o["layer"], *look[1:])) for sub, cap, join, look in shapes]
         for _ in range(o["rotate"] % 4):
             shapes = ms.map_points(shapes, lambda p: (ms.GRID - p[1], p[0]))
         k = ms.SIZE / ms.GRID * o["scale"]
@@ -266,51 +294,82 @@ def compare_with_p(icons, p_dir):
             shapes, lambda p: ((p[0] - 12) * k + 8 + dx, (p[1] - 12) * k + 8 + dy)  # noqa: B023
         )
         if o["fit_to_grid"]:
-            shapes = ms.fit(shapes, o["stroke"], ms.NOMINAL * o["scale"])
-        want = cairo.ImageSurface(cairo.FORMAT_A8, size, size)
+            shapes = ms.fit(shapes, o["stroke"], ms.NOMINAL * o["scale"], o["level"])
+        def draw(layer_shapes, wider=0.0):
+            """Those shapes, stroked by cairo, as a mask of their own."""
+            mask = cairo.ImageSurface(cairo.FORMAT_A8, size, size)
+            cr = cairo.Context(mask)
+            cr.scale(zoom, zoom)
+            if o["mirror"]:
+                cr.translate(ms.SIZE, 0)
+                cr.scale(-1, 1)
+            cr.set_line_width(o["stroke"] + wider)
+            cr.set_miter_limit(4)
+            for subpaths, cap, join, (_layer, solid, _clear) in layer_shapes:
+                cr.set_line_cap(caps[cap])
+                cr.set_line_join(joins[join])
+                for segs, closed in subpaths:
+                    for seg in segs:
+                        if seg[0] == "M":
+                            cr.move_to(*seg[1])
+                        elif seg[0] == "L":
+                            cr.line_to(*seg[1])
+                        elif seg[0] == "C":
+                            cr.curve_to(*seg[1], *seg[2], *seg[3])
+                        else:
+                            x0, y0 = cr.get_current_point()
+                            (cx, cy), (x, y) = seg[1], seg[2]
+                            cr.curve_to(
+                                x0 + 2 / 3 * (cx - x0),
+                                y0 + 2 / 3 * (cy - y0),
+                                x + 2 / 3 * (cx - x),
+                                y + 2 / 3 * (cy - y),
+                                x,
+                                y,
+                            )
+                    if closed:
+                        cr.close_path()
+                        if o["fill"] or solid or ms.dot(segs, ms.NOMINAL * o["scale"]):
+                            cr.fill_preserve()
+                    cr.stroke()
+            return mask
+
+        # Each part in the colour the file gives it: a dimmed part at its
+        # opacity, a part in a state colour in the stand-in for that colour.
+        # Around a badge the rest is cut away.
+        badges = [shape for shape in shapes if shape[3][2]]
+        want = cairo.ImageSurface(cairo.FORMAT_ARGB32, size, size)
         cr = cairo.Context(want)
-        cr.scale(zoom, zoom)
-        if o["mirror"]:
-            cr.translate(ms.SIZE, 0)
-            cr.scale(-1, 1)
-        cr.set_line_width(o["stroke"])
-        cr.set_miter_limit(4)
-        for subpaths, cap, join in shapes:
-            cr.set_line_cap(caps[cap])
-            cr.set_line_join(joins[join])
-            for segs, closed in subpaths:
-                for seg in segs:
-                    if seg[0] == "M":
-                        cr.move_to(*seg[1])
-                    elif seg[0] == "L":
-                        cr.line_to(*seg[1])
-                    elif seg[0] == "C":
-                        cr.curve_to(*seg[1], *seg[2], *seg[3])
-                    else:
-                        x0, y0 = cr.get_current_point()
-                        (cx, cy), (x, y) = seg[1], seg[2]
-                        cr.curve_to(
-                            x0 + 2 / 3 * (cx - x0), y0 + 2 / 3 * (cy - y0), x + 2 / 3 * (cx - x), y + 2 / 3 * (cy - y), x, y
-                        )
-                if closed:
-                    cr.close_path()
-                    if o["fill"] or ms.dot(segs, ms.NOMINAL * o["scale"]):
-                        cr.fill_preserve()
-                cr.stroke()
+        for kind in ms.LAYERS:
+            mine = [shape for shape in shapes if shape[3][0] == kind]
+            if not mine:
+                continue
+            layer = cairo.ImageSurface(cairo.FORMAT_A8, size, size)
+            lc = cairo.Context(layer)
+            lc.mask_surface(draw([shape for shape in mine if not shape[3][2]]), 0, 0)
+            if badges:
+                lc.set_operator(cairo.OPERATOR_DEST_OUT)
+                lc.mask_surface(draw(badges, 2 * ms.CLEAR), 0, 0)
+                lc.set_operator(cairo.OPERATOR_OVER)
+                lc.mask_surface(draw([shape for shape in mine if shape[3][2]]), 0, 0)
+            red, green, blue = rgb(re.search(r'fill="(#\w+)"', ms.PATHS[kind]).group(1))
+            cr.set_source_rgba(red / 255, green / 255, blue / 255, float(ms.DIM) if kind == "dim" else 1.0)
+            cr.mask_surface(layer, 0, 0)
         got = cairo.ImageSurface(cairo.FORMAT_ARGB32, size, size)
         rect = Rsvg.Rectangle()
         rect.x, rect.y, rect.width, rect.height = 0, 0, size, size
         Rsvg.Handle.new_from_file(str(OURS / context / f"{name}.svg")).render_document(cairo.Context(got), rect)
-        a, b = want.get_data(), got.get_data()
-        sa, sb = want.get_stride(), got.get_stride()
+        a, b = bytes(want.get_data()), bytes(got.get_data())
         off = sum(
             1
-            for y in range(size)
-            for x in range(size)
-            if abs(a[y * sa + x] - b[y * sb + 4 * x + 3]) > 100
+            for i in range(0, len(a), 4)
+            if a[i : i + 4] != b[i : i + 4]
+            and max(abs(a[i + c] - b[i + c]) for c in range(4)) > 40  # a dimmed part is 89 of 255
         )
-        if off > 12:  # of 36,864 pixels; the two differ a little along curves
+        worst = max(worst, off)
+        if off > 48:  # of 36,864 pixels; the two differ a little along curves and at joins
             problems.append(f"{name}: differs from the strokes of {options['from']} in {off} pixels at {size} px")
+    print(f"compared with the strokes of the sources (most pixels off in one icon: {worst} of {size * size})")
     return problems
 
 
@@ -376,6 +435,15 @@ def build_theme(root, icons, adwaita, morewaita, symbolic, colour):
     return theme
 
 
+def layers_of(svg):
+    """Which kinds of path an icon file has: plain, dim, success, warning, error."""
+    found = []
+    for tag in re.findall(r"<path [^>]*>", svg):
+        kind = re.search(r'class="(\w+)"', tag)
+        found.append(kind.group(1) if kind else "dim" if "fill-opacity" in tag else "plain")
+    return found
+
+
 def sheets(root, icons, adwaita, morewaita, symbolic, colour):
     root.mkdir(parents=True, exist_ok=True)
     theme = build_theme(root, icons, adwaita, morewaita, symbolic, colour)
@@ -390,6 +458,7 @@ def sheets(root, icons, adwaita, morewaita, symbolic, colour):
                 "rtl": rtl,
                 "file": str(theme / "symbolic" / context / f"{name}.svg"),
                 "adwaita": str(adwaita / adw[name][0]) if name in adw else None,
+                "layers": layers_of((OURS / context / f"{name}.svg").read_text()),
             }
         )
     job = {
@@ -460,6 +529,16 @@ CSS = (
     + "".join(f".{n} {{ color: {c}; }}" for n, c in STATES.items())
     + f".probe {{ color: {PROBE}; }} .name {{ font-size: 11px; }} .title {{ font-size: 13px; font-weight: bold; }}"
 )
+# Icons of ours with a part that Adwaita's icon of the same name has too.
+PARTS = [
+    ("network-wireless-signal-none-symbolic", "dim"),
+    ("network-idle-symbolic", "dim"),
+    ("network-cellular-signal-none-symbolic", "dim"),
+    ("battery-level-50-charging-symbolic", "success"),
+    ("battery-level-20-symbolic", "warning"),
+    ("battery-level-0-symbolic", "error"),
+    ("network-error-symbolic", "error"),
+]
 ROWS = 56  # per column of a sheet
 COLUMNS = 3
 
@@ -662,7 +741,8 @@ def render(version, job):
         """How many pixels GTK drew differently from the file as librsvg
         draws it. GTK colours a symbolic icon by forcing the fill of its
         shapes: an icon that still had a stroke comes out as solid blobs, in
-        the right colour. This is the check that sees that."""
+        the right colour. This is the check that sees that. It also sees a
+        dimmed part drawn at full strength, or not at all."""
         x0, y0, w, h = rect
         plain_svg = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
         box = Rsvg.Rectangle()
@@ -670,27 +750,46 @@ def render(version, job):
         Rsvg.Handle.new_from_file(file).render_document(cairo.Context(plain_svg), box)
         want, want_stride = plain_svg.get_data(), plain_svg.get_stride()
         data, stride = surface.get_data(), surface.get_stride()
-        channel = max(range(3), key=lambda i: abs(colour[i] - background[i]))  # r, g, b
-        span = colour[channel] - background[channel]
+        span = max(abs(c - b) for c, b in zip(colour, background))
         off = 0
         for y in range(h):
             for x in range(w):
-                got = (data[(y0 + y) * stride + 4 * (x0 + x) + 2 - channel] - background[channel]) / span
-                if abs(got - want[y * want_stride + 4 * x + 3] / 255) > 0.5:
+                at = (y0 + y) * stride + 4 * (x0 + x)
+                got = max(abs(data[at + 2 - i] - background[i]) for i in range(3)) / span
+                b, g, r, alpha = want[y * want_stride + 4 * x : y * want_stride + 4 * x + 4]
+                if alpha and (max(b, g, r) - min(b, g, r)) * 255 / alpha > 60:
+                    # A part in a state colour: GTK paints it in the colour
+                    # of the theme, so only that it is there can be told.
+                    off += alpha > 128 and got < 0.15
+                elif abs(got - alpha / 255) > 0.5:
                     off += 1
         return off
 
-    def towards(got, background, colour):
+    def towards(got, background, colour, low=0.55, high=1.0):
         """Whether an ink colour is the text colour laid over the background.
         A slanted stroke has no fully covered pixel at 16 px, so more than
         half way counts. On the dark sheets this tells a recoloured icon from
-        one left in the dark grey of its file."""
+        one left in the dark grey of its file. For an icon that is dimmed
+        all over, `low` and `high` say how far towards the text colour."""
         for g, bg, fg in zip(got, background, colour):
             if not min(bg, fg) - 12 <= g <= max(bg, fg) + 12:
                 return False
-            if abs(fg - bg) > 40 and (g - bg) / (fg - bg) < 0.55:
+            if abs(fg - bg) > 40 and not low <= (g - bg) / (fg - bg) <= high + 0.05:
                 return False
         return True
+
+    def vivid(surface, rect):
+        """The most colourful pixel in a rectangle: the state colour of an
+        icon that has a part in one."""
+        data, stride = surface.get_data(), surface.get_stride()
+        x0, y0, w, h = rect
+        best, most = (0, 0, 0), -1
+        for y in range(y0, y0 + h):
+            for x in range(x0, x0 + w):
+                b, g, r = data[y * stride + 4 * x], data[y * stride + 4 * x + 1], data[y * stride + 4 * x + 2]
+                if max(r, g, b) - min(r, g, b) > most:
+                    best, most = (r, g, b), max(r, g, b) - min(r, g, b)
+        return best
 
     sheets_written = []
     drawn = 0
@@ -718,7 +817,7 @@ def render(version, job):
                         grid.attach(image(px, path=item["adwaita"]), 1 + i, row, 1, 1)
                     ours = image(px, name=item["ask"], rtl=item["rtl"])
                     grid.attach(ours, 4 + i, row, 1, 1)
-                    cells.append((item["name"], px, ours, item["file"]))
+                    cells.append((item["name"], px, ours, item["file"], item["layers"]))
                 gap = Gtk.Box()
                 gap.set_size_request(8, -1)
                 grid.attach(gap, 7, row, 1, 1)
@@ -727,10 +826,14 @@ def render(version, job):
         if surface is None:
             problems.append(f"{title}: GTK drew nothing")
             return
-        for name, px, widget, file in cells:
+        for name, px, widget, file, layers in cells:
             drawn += 1
             got = ink(surface, where(widget), background)
-            if not towards(got, background, colour):
+            if set(layers) - {"plain", "dim"}:
+                pass  # a part in a state colour: the last sheet is about those
+            elif layers == ["dim"] and not towards(got, background, colour, 0.2, 0.5):
+                problems.append(f"{name} at {px} px on {scheme}: drawn in {got}, not dimmed from {colour}")
+            elif "plain" in layers and not towards(got, background, colour):
                 problems.append(f"{name} at {px} px on {scheme}: drawn in {got}, text colour is {colour}")
             off = misdrawn(surface, where(widget), background, colour, file)
             worst[0] = max(worst[0], off)
@@ -747,6 +850,8 @@ def render(version, job):
         exactly as Adwaita's do."""
         nonlocal drawn
         names = [i for i in job["items"] if i["name"].startswith("dialog-") or i["name"] in ("folder-symbolic", "edit-copy-symbolic")]
+        by_name = {i["name"]: i for i in job["items"]}
+        parts = []
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         pack = (lambda box, child: box.append(child)) if version == "4" else (lambda box, child: box.pack_start(child, False, False, 0))
         cells = []
@@ -775,11 +880,34 @@ def render(version, job):
                     grid.attach(gap, column, row, 1, 1)
                     column += 1
             pack(block, grid)
+            # Icons that have a dimmed part or a part in a state colour of
+            # their own, next to Adwaita's icon of the same name that has it too.
+            pack(block, label("  dimmed and coloured parts: Adwaita then Publicus, at 16 and 32 px", "title"))
+            row_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
+            for name, kind in PARTS:
+                item = by_name.get(name)
+                if not item or not item["adwaita"]:
+                    problems.append(f"{name}: not there to compare its {kind} part with Adwaita's")
+                    continue
+                if kind not in item["layers"]:
+                    problems.append(f"{name}: has no {kind} part")
+                for px in (16, 32):
+                    theirs, ours = image(px, path=item["adwaita"]), image(px, name=item["ask"])
+                    pack(row_box, theirs)
+                    pack(row_box, ours)
+                    parts.append((name, scheme, kind, px, theirs, ours))
+            pack(block, row_box)
             pack(outer, block)
         surface, where, close_window = draw(outer)
         if surface is None:
             problems.append("colours: GTK drew nothing")
             return
+        for name, scheme, kind, px, theirs, ours in parts:
+            drawn += 1
+            pick = (lambda w: ink(surface, where(w), rgb(SCHEMES[scheme][0]))) if kind == "dim" else (lambda w: vivid(surface, where(w)))
+            a, b = pick(theirs), pick(ours)
+            if not close(a, b, 45):
+                problems.append(f"{name} at {px} px on {scheme}: the {kind} part is {b}, Adwaita's is {a}")
         for name, scheme, state, px, theirs, ours in cells:
             drawn += 1
             background = rgb(SCHEMES[scheme][0])
@@ -836,7 +964,6 @@ def main():
     print(f"from Adwaita ({adwaita}): {len(symbolic)} symbolic and {len(colour)} coloured icons to copy")
     if args.p:
         problems += compare_with_p(icons, args.p)
-        print(f"compared with the strokes of {args.p}")
     if args.sheets:
         problems += sheets(args.sheets.resolve(), icons, adwaita, args.morewaita, symbolic, colour)
     for problem in problems:
