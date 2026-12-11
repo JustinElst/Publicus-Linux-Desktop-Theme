@@ -128,6 +128,32 @@ writes `dist/Publicus_Theme-<version>-x86_64.AppImage`. It downloads `appimageto
 
 Releases are made by [release-please](https://github.com/googleapis/release-please) (`.github/workflows/release.yml`). It reads the commit messages on `main`, so write them as [Conventional Commits](https://www.conventionalcommits.org): `fix:` for a repair, `feat:` for something new, `feat!:` when settings or names change. `git config core.hooksPath .githooks` switches on a hook that refuses a commit message in any other form. It keeps a release pull request open with the next version and the changelog; merging that pull request tags the release, builds the AppImage on GitHub and attaches it. Releases are built on an older Ubuntu so they run on distributions with an older glibc than yours; a local build runs on your distribution and newer ones.
 
+### Change the wallpapers
+
+No workflow makes the wallpaper packs. The pictures are not drawn in this repository, so the packs are made on the computer that renders them and published by hand, in a release of their own next to the app's releases ([`wallpapers-1`](https://github.com/JustinElst/Publicus-Linux-Desktop-Theme/releases/tag/wallpapers-1) now). The app downloads a pack from that release and takes it only when its size and SHA-256 are the ones in `app/assets/wallpaper/packs.toml`, which is built into the app.
+
+To change the pictures:
+
+1. Render the sixteen pictures at each height into one folder per height: `1080`, `1440`, `2160`, `2880` and `4320`, each holding `publicus-<scene>-noordzee.jpg` and `publicus-<scene>-polderlicht.jpg` at 16:9.
+2. Make the packs under a new tag:
+
+   ```sh
+   packaging/wallpaper-packs.sh <pictures> wallpapers-2
+   ```
+
+   This writes the pictures the app carries (`app/assets/wallpaper/builtin/`), the previews for the window (`thumbs/`), `packs.toml` with the new checksums, and one pack per larger size in `dist/wallpapers/`.
+3. Publish the packs, before the app that lists them is released:
+
+   ```sh
+   gh release create wallpapers-2 --latest=false --title "Wallpapers 2" \
+       --notes "The Publicus wallpapers for screens larger than 1920 × 1080." \
+       dist/wallpapers/*.tar
+   ```
+
+4. Commit what changed under `app/assets/wallpaper/`. The next release of the app gets the new pictures.
+
+Two rules keep the versions of the app that are out working. Changed pictures always get a new tag, and a published pack is never replaced or deleted: older versions know it by its checksum. And the release is made with `--latest=false`, because the app and updaters such as Gear Lever look for the app in the latest release.
+
 ## Credits
 
 Publicus builds on other people's work. The theme's code and the icons are theirs.
