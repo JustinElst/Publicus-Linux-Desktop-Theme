@@ -1,0 +1,36 @@
+# Dependabot opens pull requests when something this project builds on has a
+# newer version. The commit messages are Conventional Commits, as everywhere
+# here: `build` and `ci` do not make a release by themselves, newer icons do.
+version: 2
+updates:
+  # The app's Rust crates (app/Cargo.toml and Cargo.lock), as one pull request.
+  - package-ecosystem: cargo
+    directory: /app
+    schedule:
+      interval: weekly
+    groups:
+      rust:
+        patterns: ["*"]
+    commit-message:
+      prefix: build
+      include: scope
+
+  # The actions the workflows run.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+      include: scope
+
+  # The icon sources in sources/: MoreWaita, Papirus and papirus-folders.
+  - package-ecosystem: gitsubmodule
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "fix(icons)"
