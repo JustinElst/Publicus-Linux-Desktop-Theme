@@ -513,7 +513,7 @@ enum Run {
 const PARTS: [(&str, &str); 5] = [
     ("Theme", "Builds the theme and links it for GTK 4 and GTK 3 apps."),
     ("Icons", "Copies the chosen icons and colours the folders green."),
-    ("Desktop settings", "Sets the theme, icons and font here, and colours Firefox and the terminal."),
+    ("Desktop settings", "Sets the theme, icons, font, Firefox and terminal colours."),
     ("Flatpak apps", "Lets sandboxed apps read the theme and use it."),
     ("Wallpaper", "A Publicus wallpaper for the night and one for the day."),
 ];
