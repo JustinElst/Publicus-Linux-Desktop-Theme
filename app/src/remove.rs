@@ -6,7 +6,7 @@
 
 use crate::config::Config;
 use crate::ctx::Ctx;
-use crate::{desktop, follow, font, icons, state, terminal, util, wallpaper};
+use crate::{desktop, firefox, follow, font, icons, state, terminal, util, wallpaper};
 use anyhow::Result;
 use std::collections::BTreeMap;
 use std::process::Command;
@@ -216,6 +216,7 @@ pub fn run(ctx: &Ctx, cfg: &Config) -> Result<()> {
         icons::remove_all(ctx)?;
         font::remove(ctx)?;
         terminal::remove(ctx)?;
+        firefox::remove(ctx)?;
         wallpaper::remove(ctx)?;
         state::forget(ctx)?;
         util::remove(&ctx.cache_dir())?;

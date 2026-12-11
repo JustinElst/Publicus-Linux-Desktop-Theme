@@ -1,0 +1,53 @@
+/* Publicus: Firefox's own pages (settings, add-ons, new tab) in Publicus colours. Written by the Publicus Theme app; */
+/* it is written again at every install, so changes here are lost. Websites are left alone. */
+
+@-moz-document url-prefix("about:") {
+  :root {
+    --publicus-primary: #0E7A3E;
+    --publicus-on-primary: #FFFFFF;
+    --publicus-current: #0A6634;
+    --publicus-tint: #E6F4EA;
+    --publicus-text: #14202B;
+    --publicus-canvas: #F3F4EF;
+    --publicus-panel: #FFFFFF;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --publicus-primary: #3DCB7A;
+      --publicus-on-primary: #14202B;
+      --publicus-current: #74D697;
+      --publicus-tint: rgba(46, 175, 101, 0.16);
+      --publicus-text: #E7ECF0;
+      --publicus-canvas: #0A0F13;
+      --publicus-panel: #131D25;
+    }
+  }
+
+  :root {
+    --background-color-canvas: var(--publicus-canvas) !important;
+    --background-color-box: var(--publicus-panel) !important;
+    --text-color: var(--publicus-text) !important;
+    --color-accent-primary: var(--publicus-primary) !important;
+    --color-accent-primary-hover: var(--publicus-current) !important;
+    --color-accent-primary-active: var(--publicus-current) !important;
+    --button-background-color-primary: var(--publicus-primary) !important;
+    --button-background-color-primary-hover: var(--publicus-current) !important;
+    --button-background-color-primary-active: var(--publicus-current) !important;
+    --button-text-color-primary: var(--publicus-on-primary) !important;
+    --link-color: var(--publicus-current) !important;
+    --link-color-hover: var(--publicus-current) !important;
+    --focus-outline-color: var(--publicus-text) !important;
+    /* The page you are on in a side list: green ink on a tint, not a green slab. */
+    --page-nav-button-background-color-selected: var(--publicus-tint) !important;
+    --page-nav-button-text-color-selected: var(--publicus-current) !important;
+    --page-nav-button-indicator-background-color: transparent !important;
+  }
+
+  moz-page-nav-button,
+  moz-page-nav-button button {
+    --page-nav-button-background-color-selected: var(--publicus-tint) !important;
+    --page-nav-button-text-color-selected: var(--publicus-current) !important;
+    --page-nav-button-indicator-background-color: transparent !important;
+  }
+}

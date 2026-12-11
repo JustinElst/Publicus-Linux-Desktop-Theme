@@ -2,7 +2,7 @@
 
 use crate::config::Config;
 use crate::ctx::Ctx;
-use crate::{desktop, follow, icons, util};
+use crate::{desktop, firefox, follow, icons, util};
 
 pub struct Line {
     pub label: &'static str,
@@ -58,6 +58,14 @@ pub fn collect(ctx: &Ctx, cfg: &Config, config_path: &std::path::Path) -> Vec<Li
             "Mode switch",
             if follows { "the theme follows light and dark" } else { "not followed yet" }.into(),
             Some(follows),
+        );
+    }
+    let (profiles, themed) = firefox::state(ctx);
+    if profiles > 0 {
+        add(
+            "Firefox",
+            if themed == profiles { "has the Publicus colours" } else { "keeps its own colours" }.into(),
+            Some(themed == profiles),
         );
     }
 

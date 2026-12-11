@@ -1,6 +1,6 @@
 # Publicus desktop theme
 
-One app that gives a Linux desktop the Publicus look: a theme for GTK apps, GNOME Shell and Cinnamon drawn to the Publicus design system, icons with folders in Publicus green, the Inter font, terminal colours, a wallpaper, and the desktop settings that switch them on. The theme follows the desktop's light/dark switch, and **Remove** puts everything back as it was.
+One app that gives a Linux desktop the Publicus look: a theme for GTK apps, GNOME Shell and Cinnamon drawn to the Publicus design system, icons with folders in Publicus green, the Inter font, colours for the terminal and Firefox, a wallpaper, and the desktop settings that switch them on. The theme follows the desktop's light/dark switch, and **Remove** puts everything back as it was.
 
 ![The Publicus Theme app](app/docs/window-night.png)
 
@@ -23,7 +23,7 @@ Install does five things, each of which can be switched off in the window:
 |---|---|
 | Theme | Builds `Publicus-Dark` and `Publicus-Light` into `~/.themes` and links `~/.config/gtk-4.0` (and `gtk-3.0`) to it, so libadwaita apps use it too. Files of your own in those folders are moved to `~/.local/state/publicus/`, not deleted. Builds that an earlier version made under another name, such as `Publicus-Green-Dark`, are removed. |
 | Icons | Installs the icon set you chose into `~/.local/share/icons`, with every folder in the two greens of the Publicus mark. **MoreWaita** keeps GNOME's own Adwaita icons and adds MoreWaita's icons for some 1,500 more apps in the same style (as one icon theme, `Publicus`). **Papirus** redraws nearly every app icon in its own flat style. The set that is not chosen is removed again. |
-| Desktop settings | Selects the theme, the icons and dark or light mode (GNOME and other desktops that use `gsettings`), and the theme for GNOME Shell when the User Themes extension is on. Installs Inter and makes it the interface font, at the size the desktop had. Gives Ptyxis, GNOME's terminal, a Publicus palette. Starts a small user service, `publicus-follow-mode`, that keeps all of this in step with the light/dark switch. |
+| Desktop settings | Selects the theme, the icons and dark or light mode (GNOME and other desktops that use `gsettings`), and the theme for GNOME Shell when the User Themes extension is on. Installs Inter and makes it the interface font, at the size the desktop had. Gives Ptyxis, GNOME's terminal, a Publicus palette, and Firefox the Publicus colours for its window and its own pages (stylesheets of your own in a Firefox profile stay; restart Firefox to see it). Starts a small user service, `publicus-follow-mode`, that keeps all of this in step with the light/dark switch. |
 | Flatpak | Lets Flatpak apps read `~/.themes` and sets `GTK_THEME` for them. An app whose own override names a theme that is gone is brought back in line. |
 | Wallpaper | Puts a wallpaper for the night and one for the day in `~/.local/share/backgrounds` and selects them. Untick it to keep your own. |
 
@@ -35,7 +35,7 @@ After an install the desktop's own switch (Quick Settings > Dark Style) is all y
 
 ### Remove
 
-**Remove** in the window, or `publicus remove`, takes the look off again. The first install notes what every setting was (`~/.local/state/publicus/before.toml`); Remove puts those back, restores files of your own that were moved aside, and deletes what was installed: the theme, icons, font, palette, wallpapers and the service. A setting you changed yourself in the meantime is left as you set it.
+**Remove** in the window, or `publicus remove`, takes the look off again. The first install notes what every setting was (`~/.local/state/publicus/before.toml`); Remove puts those back, restores files of your own that were moved aside, and deletes what was installed: the theme, icons, font, palette, Firefox colours, wallpapers and the service. A setting you changed yourself in the meantime is left as you set it.
 
 ## Commands
 

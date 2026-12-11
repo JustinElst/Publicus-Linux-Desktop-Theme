@@ -2,7 +2,7 @@
 
 use crate::config::Config;
 use crate::ctx::Ctx;
-use crate::{follow, font, state, terminal, util};
+use crate::{firefox, follow, font, state, terminal, util};
 use anyhow::Result;
 use std::path::PathBuf;
 use std::process::Command;
@@ -72,6 +72,7 @@ pub fn apply_settings(ctx: &Ctx, cfg: &Config, rebuilt: bool) -> Result<()> {
     }
     font::install(ctx)?;
     terminal::install(ctx)?;
+    firefox::install(ctx)?;
     follow::install(ctx, cfg)?;
     Ok(())
 }

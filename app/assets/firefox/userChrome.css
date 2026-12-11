@@ -1,0 +1,124 @@
+/* Publicus: Firefox's own window in the colours of the Publicus theme. Written by the Publicus Theme app; */
+/* it is written again at every install, so changes here are lost. */
+
+:root {
+  --publicus-canvas: #F3F4EF;
+  --publicus-panel: #FFFFFF;
+  --publicus-raised: #FAFBF8;
+  --publicus-sunken: #E9EBE4;
+  --publicus-text: #14202B;
+  --publicus-muted: #45505C;
+  --publicus-border: #C9CDC3;
+  --publicus-border-control: #868D83;
+  --publicus-hover: #E9EBE4;
+  --publicus-primary: #0E7A3E;
+  --publicus-on-primary: #FFFFFF;
+  --publicus-current: #0A6634;
+  --publicus-tint: #E6F4EA;
+  --publicus-selection: rgba(14, 122, 62, 0.22);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --publicus-canvas: #0A0F13;
+    --publicus-panel: #131D25;
+    --publicus-raised: #222D37;
+    --publicus-sunken: #0A0F13;
+    --publicus-text: #E7ECF0;
+    --publicus-muted: #D4DBE1;
+    --publicus-border: #2E3A46;
+    --publicus-border-control: #6D7985;
+    --publicus-hover: #222D37;
+    --publicus-primary: #3DCB7A;
+    --publicus-on-primary: #14202B;
+    --publicus-current: #74D697;
+    --publicus-tint: rgba(46, 175, 101, 0.16);
+    --publicus-selection: rgba(61, 203, 122, 0.32);
+  }
+}
+
+/* The names Firefox draws its window with (Firefox 162). */
+:root {
+  --lwt-accent-color: var(--publicus-canvas) !important;
+  --toolbox-background-color: var(--publicus-canvas) !important;
+  --toolbox-background-color-inactive: var(--publicus-canvas) !important;
+  --toolbox-text-color: var(--publicus-text) !important;
+  --toolbox-text-color-inactive: var(--publicus-muted) !important;
+  --toolbar-background-color: var(--publicus-panel) !important;
+  --toolbar-text-color: var(--publicus-text) !important;
+  --toolbarbutton-icon-fill: var(--publicus-text) !important;
+  --toolbarbutton-background-color-hover: var(--publicus-hover) !important;
+  --toolbarbutton-background-color-active: var(--publicus-border) !important;
+  --toolbar-field-background-color: var(--publicus-sunken) !important;
+  --toolbar-field-text-color: var(--publicus-text) !important;
+  --toolbar-field-border-color: var(--publicus-border-control) !important;
+  --toolbar-field-background-color-focus: var(--publicus-sunken) !important;
+  --toolbar-field-text-color-focus: var(--publicus-text) !important;
+  /* Focus is a ring in ink. */
+  --toolbar-field-border-color-focus: var(--publicus-text) !important;
+  --focus-outline-color: var(--publicus-text) !important;
+  --tab-background-color-selected: var(--publicus-panel) !important;
+  --tab-text-color-selected: var(--publicus-text) !important;
+  --tab-background-color-hover: var(--publicus-hover) !important;
+  --tab-border-color-selected: var(--publicus-border) !important;
+  --tab-icon-fill-loading: var(--publicus-primary) !important;
+  --tabs-navbar-separator-color: var(--publicus-border) !important;
+  --chrome-content-separator-color: var(--publicus-border) !important;
+  --panel-background-color: var(--publicus-raised) !important;
+  --panel-text-color: var(--publicus-text) !important;
+  --panel-border-color: var(--publicus-border) !important;
+  --panel-separator-color: var(--publicus-border) !important;
+  --popup-background-color: var(--publicus-raised) !important;
+  --popup-border-color: var(--publicus-border) !important;
+  /* The row you are on in the address bar's list: green ink on a tint. */
+  --urlbarview-background-color-selected: var(--publicus-tint) !important;
+  --urlbarview-text-color-selected: var(--publicus-current) !important;
+  --urlbarview-background-color-hover: var(--publicus-hover) !important;
+  --urlbar-box-background-color: var(--publicus-panel) !important;
+  --urlbar-box-text-color: var(--publicus-text) !important;
+  --sidebar-background-color: var(--publicus-panel) !important;
+  --sidebar-text-color: var(--publicus-text) !important;
+  --sidebar-border-color: var(--publicus-border) !important;
+  /* Green fill is for the one primary action. */
+  --color-accent-primary: var(--publicus-primary) !important;
+  --color-accent-primary-hover: var(--publicus-current) !important;
+  --color-accent-primary-active: var(--publicus-current) !important;
+  --button-background-color-primary: var(--publicus-primary) !important;
+  --button-background-color-primary-hover: var(--publicus-current) !important;
+  --button-background-color-primary-active: var(--publicus-current) !important;
+  --button-text-color-primary: var(--publicus-on-primary) !important;
+  --link-color: var(--publicus-current) !important;
+}
+
+#navigator-toolbox {
+  background-color: var(--publicus-canvas) !important;
+  color: var(--publicus-text) !important;
+  border-bottom: 1px solid var(--publicus-border) !important;
+}
+
+#nav-bar,
+#PersonalToolbar {
+  background-color: var(--publicus-panel) !important;
+  background-image: none !important;
+  color: var(--publicus-text) !important;
+}
+
+#TabsToolbar,
+#toolbar-menubar {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+/* The open tab sits on the panel, like the toolbar under it; no shadow. */
+.tab-background:is([selected], [multiselected]) {
+  background-color: var(--publicus-panel) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  outline: 1px solid var(--publicus-border) !important;
+  outline-offset: -1px !important;
+}
+
+::selection {
+  background-color: var(--publicus-selection) !important;
+  color: var(--publicus-text) !important;
+}

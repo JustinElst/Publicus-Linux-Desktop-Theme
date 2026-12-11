@@ -6,6 +6,7 @@ mod config;
 mod credits;
 mod ctx;
 mod desktop;
+mod firefox;
 mod follow;
 mod font;
 mod gui;
