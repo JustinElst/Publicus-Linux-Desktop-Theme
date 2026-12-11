@@ -2274,6 +2274,7 @@ dependencies = [
  "eframe",
  "egui_extras",
  "png",
+ "ring",
  "sass-rs",
  "serde",
  "serde_json",

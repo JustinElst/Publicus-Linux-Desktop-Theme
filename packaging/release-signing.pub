@@ -1,0 +1,11 @@
+# The keys that releases of this app are signed with (Ed25519, as PEM).
+#
+# The app is built with this file. When it holds a key, the app only takes
+# an update whose checksum file is signed with one of the keys here, and the
+# release workflow signs every release with the key in the repository
+# secret RELEASE_SIGNING_KEY (and fails when that secret is missing).
+# With no key here, updates are checked against GitHub's checksum only.
+#
+# packaging/make-signing-key.sh makes a key and adds its public half here.
+# To change keys, add the new one first and release once while the old key
+# still signs: apps in use then know the new key before the old one goes.

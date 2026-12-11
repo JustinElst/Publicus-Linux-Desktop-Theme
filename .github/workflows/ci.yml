@@ -22,4 +22,4 @@ jobs:
       - name: Test
         run: cd app && cargo test --release --locked
       - name: Check the scripts
-        run: bash -n packaging/build-appimage.sh && bash -n themes/build.sh && bash -n .githooks/commit-msg
+        run: bash -n packaging/build-appimage.sh && bash -n packaging/sign-release.sh && bash -n packaging/make-signing-key.sh && bash -n themes/build.sh && bash -n .githooks/commit-msg

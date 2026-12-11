@@ -62,9 +62,19 @@ jobs:
           TAG: ${{ needs.release-please.outputs.tag_name }}
         # The app's own update compares this with the release it downloaded.
         run: test "$(app/target/release/publicus --version)" = "publicus ${TAG#v}"
+      # The app only updates to a release signed with a key it was built
+      # with (packaging/release-signing.pub). Does nothing while that file
+      # holds no key.
+      - name: Sign the release
+        if: needs.release-please.outputs.release_created == 'true'
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: packaging/sign-release.sh
       - name: Attach the AppImage to the release
         if: needs.release-please.outputs.release_created == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
-        run: gh release upload "$TAG" dist/*.AppImage dist/*.zsync --clobber
+        run: |
+          shopt -s nullglob
+          gh release upload "$TAG" dist/*.AppImage dist/*.zsync dist/*.sha256 dist/*.sha256.sig --clobber

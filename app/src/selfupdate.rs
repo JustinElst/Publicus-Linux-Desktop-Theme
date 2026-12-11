@@ -20,8 +20,14 @@
 //! - Nothing is downloaded until the user asks, and only a newer release
 //!   is ever offered.
 //!
-//! What it rests on is GitHub and the account that publishes the releases:
-//! the files are not signed with a key of their own.
+//! - When the app is built with a signing key (`packaging/release-signing.pub`),
+//!   it only takes a release whose checksum file is signed with that key:
+//!   the file names the AppImage, version and all, and its SHA-256. A
+//!   release that is not signed, or signed by another key, is refused.
+//!
+//! Without a signing key it rests on GitHub and the account that publishes
+//! the releases. With one, a release also has to come from the release
+//! workflow, which alone holds the secret half of the key.
 
 use anyhow::{bail, Context, Result};
 use sha2::{Digest, Sha256};
@@ -33,6 +39,8 @@ use std::time::Duration;
 const LATEST: &str = "https://api.github.com/repos/JustinElst/Publicus-Linux-Desktop-Theme/releases/latest";
 /// Where a release's files are downloaded from, and nowhere else.
 const DOWNLOADS: &str = "https://github.com/JustinElst/Publicus-Linux-Desktop-Theme/releases/download/";
+/// The public keys releases are signed with: none, or PEM blocks.
+const SIGNING_KEYS: &str = include_str!("../../packaging/release-signing.pub");
 /// A release's AppImage is named `Publicus_Theme-<version>-<arch>.AppImage`.
 const PREFIX: &str = "Publicus_Theme-";
 
@@ -43,12 +51,14 @@ pub struct Release {
     url: String,
     size: u64,
     sha256: String,
+    /// The signed checksum file and its signature, when the release has them.
+    signed: Option<(String, String)>,
 }
 
 impl Release {
     /// A made-up release, for looking at the window's offer of one.
     pub fn pretend(version: &str) -> Release {
-        Release { version: version.into(), name: String::new(), url: String::new(), size: 0, sha256: String::new() }
+        Release { version: version.into(), name: String::new(), url: String::new(), size: 0, sha256: String::new(), signed: None }
     }
 }
 
@@ -115,7 +125,89 @@ fn parse(answer: &serde_json::Value, arch: &str) -> Result<Release> {
         bail!("release {version} states no checksum for its AppImage, so it is left alone");
     }
     let size = asset["size"].as_u64().filter(|n| *n > 0).context("the release states no size for its AppImage")?;
-    Ok(Release { version: version.to_string(), name: wanted, url: url.to_string(), size, sha256 })
+    let address = |name: String| {
+        answer["assets"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|asset| asset["name"].as_str() == Some(&name))
+            .and_then(|asset| asset["browser_download_url"].as_str())
+            .filter(|url| url.starts_with(DOWNLOADS))
+            .map(str::to_string)
+    };
+    let signed = address(format!("{wanted}.sha256")).zip(address(format!("{wanted}.sha256.sig")));
+    Ok(Release { version: version.to_string(), name: wanted, url: url.to_string(), size, sha256, signed })
+}
+
+/// The Ed25519 public keys in `pem`: zero or more PEM blocks.
+fn signing_keys(pem: &str) -> Vec<Vec<u8>> {
+    // What stands before the 32 bytes of an Ed25519 key in a public key file.
+    const HEAD: [u8; 12] = [0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00];
+    let mut keys = Vec::new();
+    for block in pem.split("-----BEGIN PUBLIC KEY-----").skip(1) {
+        let body = block.split("-----END PUBLIC KEY-----").next().unwrap_or_default();
+        if let Some(der) = base64(body) {
+            if der.len() == 44 && der[..12] == HEAD {
+                keys.push(der[12..].to_vec());
+            }
+        }
+    }
+    keys
+}
+
+/// Plain base64, as in a PEM file. White space is passed over.
+fn base64(text: &str) -> Option<Vec<u8>> {
+    let mut out = Vec::new();
+    let (mut bits, mut count) = (0u32, 0u32);
+    for c in text.bytes().filter(|c| !c.is_ascii_whitespace() && *c != b'=') {
+        let value = match c {
+            b'A'..=b'Z' => c - b'A',
+            b'a'..=b'z' => c - b'a' + 26,
+            b'0'..=b'9' => c - b'0' + 52,
+            b'+' => 62,
+            b'/' => 63,
+            _ => return None,
+        };
+        bits = (bits << 6) | value as u32;
+        count += 6;
+        if count >= 8 {
+            count -= 8;
+            out.push((bits >> count) as u8);
+        }
+    }
+    Some(out)
+}
+
+/// Whether `checksums`, a release's checksum file, is signed by one of
+/// `keys` and is about this very AppImage: its name, which carries the
+/// version, and its SHA-256.
+fn signature_holds(keys: &[Vec<u8>], release: &Release, checksums: &[u8], signature: &[u8]) -> Result<()> {
+    let signed = keys.iter().any(|key| {
+        ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, key).verify(checksums, signature).is_ok()
+    });
+    if !signed {
+        bail!("release {} is not signed with this app's key, so it is left alone", release.version);
+    }
+    if checksums != format!("{}  {}\n", release.sha256, release.name).as_bytes() {
+        bail!("the signature of release {} is for another file, so it is left alone", release.version);
+    }
+    Ok(())
+}
+
+/// Checks the release's signature, when this app was built with a key.
+fn check_signature(release: &Release) -> Result<()> {
+    let keys = signing_keys(SIGNING_KEYS);
+    if keys.is_empty() {
+        return Ok(());
+    }
+    let Some((checksums, signature)) = &release.signed else {
+        bail!("release {} is not signed, so it is left alone", release.version);
+    };
+    let small = |url: &str| -> Result<Vec<u8>> {
+        let mut answer = agent(Some(Duration::from_secs(30))).get(url).call().context("fetching the release's signature")?;
+        Ok(answer.body_mut().with_config().limit(4096).read_to_vec()?)
+    };
+    signature_holds(&keys, release, &small(checksums)?, &small(signature)?)
 }
 
 /// The newest release.
@@ -162,6 +254,7 @@ pub fn install(release: &Release, running: &Path, progress: &dyn Fn(f32)) -> Res
     let target = destination(running, release);
     let dir = target.parent().context("the AppImage is in no folder")?;
     let part = dir.join(format!(".{}.part", release.name));
+    check_signature(release)?;
     let result = fetch(release, &part, progress).and_then(|()| {
         std::fs::set_permissions(&part, std::fs::Permissions::from_mode(0o700))?;
         try_out(&part, &release.version)?;
@@ -344,9 +437,40 @@ mod tests {
         assert!(parse(&odd, "x86_64").is_err());
     }
 
+    /// A key made for this test alone; its secret half was thrown away.
+    const TEST_KEY: &str = "# a comment\n-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAq2/WOsLrVqSQ8qArmn/TyLKynHYhtTbKzbSQLQAPmY4=\n-----END PUBLIC KEY-----\n";
+    const TEST_SIGNATURE: &str = "4699022ee8300394d89d20cb0556934f1c48e9542c2e51ee017b7c6a683b10e82975cd81a5946a6b3f535faeae22b31191d0d0b73dccd9ebc72d3745ce9f3f01";
+
+    #[test]
+    fn only_a_release_signed_with_the_apps_key_is_taken() {
+        let keys = signing_keys(TEST_KEY);
+        assert_eq!(keys.len(), 1);
+        assert!(signing_keys("# no key yet\n").is_empty());
+        assert!(signing_keys(SIGNING_KEYS).len() == SIGNING_KEYS.matches("BEGIN PUBLIC KEY").count());
+        let signature: Vec<u8> =
+            (0..64).map(|i| u8::from_str_radix(&TEST_SIGNATURE[i * 2..i * 2 + 2], 16).unwrap()).collect();
+        let name = "Publicus_Theme-1.1.0-x86_64.AppImage";
+        let release = Release { version: "1.1.0".into(), name: name.into(), url: String::new(), size: 7, sha256: "ab".repeat(32), signed: None };
+        let checksums = format!("{}  {name}\n", "ab".repeat(32));
+        assert!(signature_holds(&keys, &release, checksums.as_bytes(), &signature).is_ok());
+        // Another file's checksum, though signed: an older release passed off as this one.
+        let other = Release { sha256: "cd".repeat(32), ..release.clone() };
+        assert!(signature_holds(&keys, &other, checksums.as_bytes(), &signature).is_err());
+        let renamed = Release { name: "Publicus_Theme-1.2.0-x86_64.AppImage".into(), ..release.clone() };
+        assert!(signature_holds(&keys, &renamed, checksums.as_bytes(), &signature).is_err());
+        // A changed checksum file, a changed signature, another key, no key.
+        let forged = format!("{}  {name}\n", "cd".repeat(32));
+        assert!(signature_holds(&keys, &other, forged.as_bytes(), &signature).is_err());
+        let mut bent = signature.clone();
+        bent[0] ^= 1;
+        assert!(signature_holds(&keys, &release, checksums.as_bytes(), &bent).is_err());
+        assert!(signature_holds(&[vec![7u8; 32]], &release, checksums.as_bytes(), &signature).is_err());
+        assert!(signature_holds(&[], &release, checksums.as_bytes(), &signature).is_err());
+    }
+
     #[test]
     fn a_renamed_appimage_keeps_its_name() {
-        let release = Release { version: "1.1.0".into(), name: "Publicus_Theme-1.1.0-x86_64.AppImage".into(), url: String::new(), size: 0, sha256: String::new() };
+        let release = Release { version: "1.1.0".into(), name: "Publicus_Theme-1.1.0-x86_64.AppImage".into(), url: String::new(), size: 0, sha256: String::new(), signed: None };
         assert_eq!(
             destination(Path::new("/d/Publicus_Theme-1.0.0-x86_64.AppImage"), &release),
             Path::new("/d/Publicus_Theme-1.1.0-x86_64.AppImage")
@@ -357,7 +481,7 @@ mod tests {
     #[test]
     fn only_the_releases_own_file_passes() {
         let sum = "ab".repeat(32);
-        let release = Release { version: "1.1.0".into(), name: String::new(), url: String::new(), size: 7, sha256: sum.clone() };
+        let release = Release { version: "1.1.0".into(), name: String::new(), url: String::new(), size: 7, sha256: sum.clone(), signed: None };
         let head = b"\x7fELF\x02\x01\x01\x00AI\x02\x00";
         assert!(verify(&release, 7, head, &sum).is_ok());
         assert!(verify(&release, 8, head, &sum).is_err());
