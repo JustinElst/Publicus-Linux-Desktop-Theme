@@ -55,6 +55,12 @@ pub fn collect(ctx: &Ctx, cfg: &Config, config_path: &std::path::Path) -> Vec<Li
             let ok = value == want;
             add(label, value, Some(ok));
         }
+        if let Some(value) = desktop::shell_theme(ctx) {
+            let ok = value == theme;
+            add("GNOME Shell", value, Some(ok));
+        } else if util::has("gnome-shell") {
+            add("GNOME Shell", "its own style: the User Themes extension is missing".into(), Some(false));
+        }
     }
 
     let icons_dir = ctx.icons_dest().join(cfg.icon_theme());

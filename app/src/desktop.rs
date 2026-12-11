@@ -49,11 +49,61 @@ pub fn apply_settings(ctx: &Ctx, cfg: &Config, rebuilt: bool) -> Result<()> {
         let scheme = if cfg.theme.variant == "dark" { "prefer-dark" } else { "default" };
         set(ctx, INTERFACE, "color-scheme", scheme)?;
     }
-    if has_key(USER_THEME, "name") {
-        set(ctx, USER_THEME, "name", &theme)?;
-    } else {
-        ctx.info("GNOME Shell keeps its own style (the User Themes extension is not installed)");
+    if has_key(INTERFACE, "accent-color") {
+        // What the desktop uses where the theme does not reach.
+        set(ctx, INTERFACE, "accent-color", "green")?;
     }
+    match user_theme_schema(ctx) {
+        Some(schemadir) => set_shell_theme(ctx, schemadir.as_deref(), &theme)?,
+        None if util::has("gnome-shell") => {
+            ctx.warn("GNOME Shell keeps its own style: install and switch on the User Themes extension, then install again")
+        }
+        None => {}
+    }
+    Ok(())
+}
+
+const USER_THEME_EXTENSION: &str = "user-theme@gnome-shell-extensions.gcampax.github.com";
+
+/// Where the settings of the User Themes extension are described. The
+/// outer `None`: the extension is not installed. The inner `None`: among
+/// the system's schemas. Installed for one user (from
+/// extensions.gnome.org), the extension brings its own schema folder,
+/// which plain `gsettings` does not look in.
+fn user_theme_schema(ctx: &Ctx) -> Option<Option<PathBuf>> {
+    if has_key(USER_THEME, "name") {
+        return Some(None);
+    }
+    let data = ctx.icons_dest();
+    let user = data.parent().unwrap_or(&data).join("gnome-shell/extensions");
+    [user, PathBuf::from("/usr/share/gnome-shell/extensions")]
+        .into_iter()
+        .map(|dir| dir.join(USER_THEME_EXTENSION).join("schemas"))
+        .find(|dir| dir.join("gschemas.compiled").is_file())
+        .map(Some)
+}
+
+/// The theme GNOME Shell is set to, when the User Themes extension is
+/// installed.
+pub fn shell_theme(ctx: &Ctx) -> Option<String> {
+    let value = match user_theme_schema(ctx)? {
+        None => util::query("gsettings", &["get", USER_THEME, "name"]),
+        Some(dir) => util::query("gsettings", &["--schemadir", &dir.to_string_lossy(), "get", USER_THEME, "name"]),
+    }?;
+    Some(value.trim_matches('\'').to_string())
+}
+
+fn set_shell_theme(ctx: &Ctx, schemadir: Option<&std::path::Path>, theme: &str) -> Result<()> {
+    if ctx.dry_run {
+        ctx.info(&format!("would set the GNOME Shell theme to {theme}"));
+        return Ok(());
+    }
+    let mut cmd = Command::new("gsettings");
+    if let Some(dir) = schemadir {
+        cmd.arg("--schemadir").arg(dir);
+    }
+    util::run(cmd.args(["set", USER_THEME, "name", theme]))?;
+    ctx.info(&format!("GNOME Shell theme = {theme}"));
     Ok(())
 }
 
