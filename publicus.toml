@@ -23,7 +23,7 @@ set = "morewaita"
 # Which of the eight scenes the desktop shows. All eight are installed, and
 # are in Settings > Appearance:
 #   canvas, run, builder, timeline, portal, agent, answer, search
-scene = "canvas"
+scene = "answer"
 # The size of the pictures. "auto" takes what fills the largest screen: the
 # app has them at 1920 x 1080 and gets larger ones from its releases on
 # GitHub. Or name a size: 1080p (never downloads), 1440p, 4k, 5k or 8k.

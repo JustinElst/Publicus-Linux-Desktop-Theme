@@ -8,7 +8,7 @@
 //! sixteen pictures per size. Only the packs listed in
 //! assets/wallpaper/packs.toml are taken, each by its checksum.
 
-use crate::config::Config;
+use crate::config::{self, Config};
 use crate::ctx::Ctx;
 use crate::{desktop, selfupdate, util};
 use anyhow::{bail, Context, Result};
@@ -136,7 +136,8 @@ pub fn size_label(height: u32) -> String {
 }
 
 pub fn scene(key: &str) -> &'static Scene {
-    SCENES.iter().find(|scene| scene.key == key).unwrap_or(&SCENES[0])
+    let named = |key: &str| SCENES.iter().find(|scene| scene.key == key);
+    named(key).or_else(|| named(config::WALLPAPER_SCENE)).unwrap_or(&SCENES[0])
 }
 
 /// The pixel sizes of the screens that are plugged in, as the kernel has
@@ -524,6 +525,11 @@ mod tests {
         assert_eq!(names, crate::config::WALLPAPER_SIZES);
         let keys: Vec<&str> = SCENES.iter().map(|scene| scene.key).collect();
         assert_eq!(keys, crate::config::WALLPAPER_SCENES);
+        // The scene a new install shows is one of them, and the file of
+        // defaults that ships with the app names the same one.
+        assert_eq!(scene("no such scene").key, crate::config::WALLPAPER_SCENE);
+        let shipped = include_str!("../../publicus.toml");
+        assert!(shipped.contains(&format!("scene = \"{}\"", crate::config::WALLPAPER_SCENE)));
     }
 
     /// One file as a tar holds it.

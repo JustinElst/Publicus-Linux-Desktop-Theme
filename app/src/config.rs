@@ -56,6 +56,9 @@ impl Default for Icons {
 pub const WALLPAPER_SCENES: [&str; 8] =
     ["canvas", "run", "builder", "timeline", "portal", "agent", "answer", "search"];
 
+/// The scene the desktop shows until another is chosen.
+pub const WALLPAPER_SCENE: &str = "answer";
+
 /// `auto` fits the pictures to the screen; the others are a size by name.
 pub const WALLPAPER_SIZES: [&str; 6] = ["auto", "1080p", "1440p", "4k", "5k", "8k"];
 
@@ -71,7 +74,7 @@ pub struct Wallpaper {
 
 impl Default for Wallpaper {
     fn default() -> Self {
-        Wallpaper { scene: WALLPAPER_SCENES[0].to_string(), size: WALLPAPER_SIZES[0].to_string() }
+        Wallpaper { scene: WALLPAPER_SCENE.to_string(), size: WALLPAPER_SIZES[0].to_string() }
     }
 }
 
