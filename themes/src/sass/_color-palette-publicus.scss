@@ -1,0 +1,91 @@
+// Publicus design system palette: Noordzee by night, Polderlicht by day.
+//
+// Every value is a token of the Publicus design system (tokens/publicus.css).
+// The variable names are the ones the Catppuccin palettes use, so the rest of
+// the theme reads this file as it reads those; `-light` is the day value and
+// `-dark` the night value. `_colors.scss` maps them to surfaces and text.
+
+// Green is go: the one accent.
+$green-light: #0e7a3e; // green.700, action.primary by day
+$green-dark: #3dcb7a; // green.400, action.primary at night
+
+// The signs.
+$blue-light: #1d5fa8; // blue.700, running
+$blue-dark: #7db8f5; // blue.300
+$red-light: #b4271b; // red.700, failed
+$red-dark: #ff8a7a; // red.300
+$yellow-light: #7a5000; // yellow.800, needs-you text off the plate
+$yellow-dark: #ffc51a; // yellow.300, the needs-you plate
+
+// The remaining names, for colours the theme asks for by name. They come from
+// the design system's other ramps and are not offered as accents.
+$lavender-light: #1d4ed8; // indigo.700
+$lavender-dark: #8aa8ff; // indigo.300
+$sapphire-light: #0284c7; // cyan.600
+$sapphire-dark: #38bdf8; // cyan.400
+$sky-light: #006ba2; // cyan.700
+$sky-dark: #71cdfc; // cyan.300
+$teal-light: #0f766e;
+$teal-dark: #5ec9b8;
+$mauve-light: #6d47b8;
+$mauve-dark: #9b7be9;
+$pink-light: #86198f;
+$pink-dark: #e9a6f2;
+$maroon-light: #962015; // red.800
+$maroon-dark: #ffada0; // red.200
+$flamingo-light: #c74335; // red.600
+$flamingo-dark: #ffcdc5; // red.100
+$rosewater-light: #834e36;
+$rosewater-dark: #c4936b;
+$peach-light: #af7c07; // yellow.600
+$peach-dark: #ffd45c; // yellow.200
+
+// Neutrals: sand for the day's surfaces, slate for ink and the night.
+$grey-050: #fafbf8; // sand.25, surface.raised by day
+$grey-100: #f3f4ef; // sand.50, surface.canvas by day
+$grey-150: #e9ebe4; // sand.100, surface.sunken by day
+$grey-200: #dcdfd6; // sand.200, border.subtle by day
+$grey-250: #c9cdc3; // sand.300, border.strong by day
+$grey-300: #c7cfd7; // slate.200
+$grey-350: #b0bac4; // slate.250, text.subtle at night
+$grey-400: #a8b3be; // slate.300
+$grey-450: #8a96a3; // slate.400
+$grey-500: #6d7985; // slate.450, border.control at night
+$grey-550: #5b6672; // slate.500, text.subtle by day
+$grey-600: #45505c; // slate.600, text.muted by day
+$grey-650: #2e3a46; // slate.700, border.strong at night
+$grey-700: #222d37; // slate.800, surface.raised at night
+$grey-750: #131d25; // slate.925, surface.panel at night
+$grey-800: #121a21; // slate.950
+$grey-850: #0c1217; // slate.975
+$grey-900: #0a0f13; // slate.990, surface.canvas at night
+$grey-950: #0a0f13; // nothing is darker than the page
+
+// Text on a dark ground: paper white by day, slate.100 at night.
+$white: if($variant == 'light', #ffffff, #e7ecf0);
+
+// Ink: slate.900, text.default by day.
+$black: #14202b;
+
+// The surfaces, by name.
+$surface-canvas: if($variant == 'light', #f3f4ef, #0a0f13);
+$surface-panel: if($variant == 'light', #ffffff, #131d25);
+$surface-raised: if($variant == 'light', #fafbf8, #222d37);
+$surface-sunken: if($variant == 'light', #e9ebe4, #0a0f13);
+$text-muted: if($variant == 'light', #45505c, #d4dbe1);
+$text-subtle: if($variant == 'light', #5b6672, #b0bac4);
+$border-subtle: if($variant == 'light', #dcdfd6, #222d37);
+$border-strong: if($variant == 'light', #c9cdc3, #2e3a46);
+$border-control: if($variant == 'light', #868d83, #6d7985);
+$current-ink: if($variant == 'light', #0a6634, #74d697);
+$sign-done: if($variant == 'light', #0a6634, #74d697);
+$sign-running: if($variant == 'light', #1d5fa8, #7db8f5);
+
+// Theme
+$default-light: $green-light;
+$default-dark: $green-dark;
+
+// Window buttons in the macOS style
+$button-close: if($topbar == 'light', $red-light, $red-dark);
+$button-max: if($topbar == 'light', $green-light, $green-dark);
+$button-min: if($topbar == 'light', #946503, $yellow-dark);

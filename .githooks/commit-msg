@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Checks that a commit message is a Conventional Commit, because
+# release-please works out the next version and the changelog from them.
+#
+#   type(scope)!: summary        scope and ! are optional
+#
+# Switch it on once per clone:  git config core.hooksPath .githooks
+set -euo pipefail
+
+types='feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert'
+subject="$(sed -e '/^#/d' -e '/^[[:space:]]*$/d' "$1" | head -n 1)"
+
+# Messages git writes itself, and fixups that will be squashed away.
+case "$subject" in
+'Merge '* | 'Revert "'* | 'fixup! '* | 'squash! '* | 'amend! '*) exit 0 ;;
+esac
+
+if [[ "$subject" =~ ^($types)(\([a-z0-9._/-]+\))?!?:\ [^[:space:]].*$ ]]; then
+	exit 0
+fi
+
+cat >&2 <<MESSAGE
+This commit message is not a Conventional Commit:
+
+    $subject
+
+Start it with a type and a colon, then say what changed:
+
+    feat: add a switch for the icon set          a new feature   -> minor version
+    fix: keep the tick visible on scaled displays   a repair     -> patch version
+    feat!: rename the theme folders              breaks something -> major version
+                                                 (minor while the version is 0.x)
+    docs: / chore: / refactor: / test: / build: / ci: / perf: / style: / revert:
+                                                 no release on their own
+
+A scope is optional: fix(theme): ...
+See https://www.conventionalcommits.org
+MESSAGE
+exit 1

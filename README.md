@@ -1,0 +1,131 @@
+# Publicus desktop theme
+
+One app that gives a Linux desktop the Publicus look: a theme for GTK apps, GNOME Shell and Cinnamon drawn to the Publicus design system, icons with folders in Publicus green, and the desktop settings that switch them on.
+
+![The Publicus Theme app](app/docs/window-night.png)
+
+The theme is built on Catppuccin GTK Theme, and the icons are Adwaita with MoreWaita, or Papirus: other people's work. See [Credits](#credits).
+
+## Install
+
+Download `Publicus_Theme-<version>-x86_64.AppImage` from the [releases page](https://github.com/JustinElst/Publicus-Linux-Desktop-Theme/releases), make it executable and open it:
+
+```bash
+chmod +x Publicus_Theme-*.AppImage
+./Publicus_Theme-*.AppImage
+```
+
+Pick night or day, pick the icons, and press **Install the theme**. Nothing else has to be installed first: the app carries the theme source, a Sass compiler and the icons. [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) adds it to the app grid and keeps it updated.
+
+Install does four things, each of which can be switched off in the window:
+
+| Part | What happens |
+|---|---|
+| Theme | Builds `Publicus-Dark` and `Publicus-Light` into `~/.themes` and links `~/.config/gtk-4.0` (and `gtk-3.0`) to it, so libadwaita apps use it too. Files of your own in those folders are moved to `~/.local/state/publicus/`, not deleted. Builds that an earlier version made under another name, such as `Publicus-Green-Dark`, are removed. |
+| Icons | Installs the icon set you chose into `~/.local/share/icons`, with every folder in the two greens of the Publicus mark. **MoreWaita** keeps GNOME's own Adwaita icons and adds MoreWaita's icons for some 1,500 more apps in the same style (as one icon theme, `Publicus`). **Papirus** redraws nearly every app icon in its own flat style. The set that is not chosen is removed again. |
+| Desktop settings | Selects the theme, the icons and dark or light mode (GNOME and other desktops that use `gsettings`). |
+| Flatpak | Lets Flatpak apps read `~/.themes` and sets `GTK_THEME` for them. |
+
+Apps that are open keep their old look until they are restarted.
+
+## Commands
+
+The window is the default. The same actions work from a terminal, with the AppImage or with `./publicus` in a checkout:
+
+| Command | Does |
+|---|---|
+| `publicus` | Opens the window. |
+| `publicus install` | Installs everything. `--only theme,icons` or `--skip flatpak` narrows it; `--dry-run` only says what it would do. |
+| `publicus status` | Shows the settings and whether the desktop matches them. |
+| `publicus build --dest DIR` | Builds the theme into a folder without installing it. |
+| `publicus update` | Brings in newer sources (checkout only, see below). `--check` only reports. |
+| `publicus credits` | Lists the authors of everything the app installs. |
+
+## Settings
+
+[`publicus.toml`](publicus.toml) holds the defaults: the Publicus look. What you change in the window is saved to `~/.config/publicus/publicus.toml`, which takes over on that machine. Delete that file to go back. The window offers night or day, the icon set and which parts to install; the theme itself has one look and no options.
+
+## Work on it from a checkout
+
+```bash
+git clone --recurse-submodules --shallow-submodules https://github.com/JustinElst/Publicus-Linux-Desktop-Theme.git
+cd Publicus-Linux-Desktop-Theme
+./publicus
+```
+
+`./publicus` builds the app the first time (and again when its source changes), then runs it against this checkout. That needs [Rust](https://rustup.rs) and gcc with g++.
+
+| Folder | Holds |
+|---|---|
+| `themes/` | The theme for GTK, GNOME Shell and Cinnamon: `build.sh` and the Sass, images and entry files in `src/`. It started as a fork of Catppuccin GTK Theme. |
+| `sources/` | The icon sources as git submodules, each pinned to a commit: MoreWaita, Papirus and the `papirus-folders` script. A clone without `--recurse-submodules` leaves them empty; `./publicus` fetches them when it first needs them. |
+| `app/` | The app (Rust). `src/gui.rs` is the window; the other files are the install steps. |
+| `packaging/` | The AppImage build script, the desktop entry and the app icon. |
+| `publicus` | Builds the app when needed and runs it against this checkout. |
+| `publicus.toml` | The default settings. |
+
+### Update the icon sources
+
+```bash
+./publicus update --check   # what is new
+./publicus update           # bring it in, then reinstall
+```
+
+`update` moves each icon source in `sources/` to its newest commit, commits that, and reinstalls. Push afterwards to publish it.
+
+The theme has no upstream to update from: Catppuccin GTK Theme was archived in October 2026, and the theme in `themes/` is developed here. Its other accents, flavours and options, and the Catppuccin icon themes that came with the fork, were removed; they are in this repository's history before that commit and in [the original](https://github.com/Fausto-Korpsvart/Catppuccin-GTK-Theme).
+
+### Improve the theme
+
+The theme is Sass in `themes/src/sass/`, and it follows the Publicus design system: Noordzee by night and Polderlicht by day, green for go and for where you are, ink for what is chosen (checkboxes, switches, toggles), red, yellow and blue as signs, a 2 px ink focus ring, and no shadow on a resting surface. The Catppuccin code is the base; the Publicus look sits in a few files on top of it:
+
+| File | Holds |
+|---|---|
+| `_color-palette-publicus.scss` | The design system's colours and surfaces. |
+| `_tweaks.scss` | The settings every stylesheet reads: the palette and the hairline round windows. |
+| `_colors.scss`, `_variables.scss` | What each colour is used for, and the radii (the parts inside `@if $colorscheme == 'publicus'`). |
+| `gtk/_publicus-drawing.scss` | How buttons and fields are drawn. |
+| `gtk/_publicus-components.scss` | Checkboxes, switches, sliders, lists, cards, menus and tooltips, for GTK 3 and GTK 4. |
+| `src/assets/make-publicus-assets.sh` | Makes the few images the theme needs, from the Catppuccin ones. |
+
+`themes/build.sh --dest DIR` builds it on its own (it needs `sassc`); the app runs the same script with its built-in Sass compiler. GTK 2 gets the Publicus colours, but its images, and those of xfwm4, Metacity and Plank, are still Catppuccin's.
+
+1. Edit the `.scss` files.
+2. `./publicus install --only theme,settings` rebuilds in a few seconds and tells running GTK 3 apps to reload.
+3. Restart a libadwaita app to see it there. `GTK_DEBUG=interactive <app>` opens the GTK inspector, which shows the CSS nodes to target and lets you try CSS live.
+4. Commit.
+
+The app's own window is drawn in the same design system (Inter, IBM Plex Mono, icon set P).
+
+### Build the AppImage
+
+```bash
+packaging/build-appimage.sh
+```
+
+writes `dist/Publicus_Theme-<version>-x86_64.AppImage`. It downloads `appimagetool` into `dist/tools/` unless one is on `PATH` or named in `$APPIMAGETOOL`.
+
+Releases are made by [release-please](https://github.com/googleapis/release-please) (`.github/workflows/release.yml`). It reads the commit messages on `main`, so write them as [Conventional Commits](https://www.conventionalcommits.org): `fix:` for a repair, `feat:` for something new, `feat!:` when settings or names change. `git config core.hooksPath .githooks` switches on a hook that refuses a commit message in any other form. It keeps a release pull request open with the next version and the changelog; merging that pull request tags the release, builds the AppImage on GitHub and attaches it. Releases are built on an older Ubuntu so they run on distributions with an older glibc than yours; a local build runs on your distribution and newer ones.
+
+## Credits
+
+Publicus builds on other people's work. The theme's code and the icons are theirs.
+
+| Work | Authors | Licence |
+|---|---|---|
+| [Catppuccin GTK Theme](https://github.com/Fausto-Korpsvart/Catppuccin-GTK-Theme), the code the Publicus theme is built on | Fausto-Korpsvart and contributors; it builds on [Vince Liuice](https://github.com/vinceliuice)'s GTK themes | GPL-3.0 |
+| [MoreWaita](https://github.com/somepaulo/MoreWaita), icons for many more apps in the style of GNOME's own | Paulo Fino and contributors | GPL-3.0 |
+| [Adwaita icon theme](https://gitlab.gnome.org/GNOME/adwaita-icon-theme), whose folder icons are repainted from the copy on your computer | The GNOME Project | LGPL-3.0 or CC BY-SA 3.0 |
+| [Adwaita Colors](https://github.com/dpejoh/Adwaita-colors), where the way of recolouring Adwaita's folders comes from | dpejoh and contributors | GPL-3.0 |
+| [Papirus icon theme](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme), the other icon set | Alexey Varfolomeev, Sergei Eremenko and the Papirus Development Team | GPL-3.0 |
+| [papirus-folders](https://github.com/PapirusDevelopmentTeam/papirus-folders), the script that switches Papirus's folder colour | Sergei Eremenko and the Papirus Development Team | MIT |
+| [LibSass](https://github.com/sass/libsass), built into the app to compile the theme | Hampton Catlin, Natalie Weizenbaum, Marcel Greter and contributors | MIT |
+| [Lucide](https://lucide.dev) icons, redrawn as Publicus icon set P, in the app's window | Lucide Icons and contributors | ISC |
+| [Inter](https://github.com/rsms/inter) and [IBM Plex Mono](https://github.com/IBM/plex), the app's typefaces | The Inter Project Authors; IBM Corp. | OFL-1.1 |
+| [egui](https://github.com/emilk/egui), the app's window toolkit | Emil Ernerfeldt and contributors | MIT or Apache-2.0 |
+
+The AppImage carries each licence in `usr/share/publicus/licenses/`, and `publicus credits` prints this list.
+
+## Licence
+
+GPL-3.0, like the theme it is built on. See [LICENSE](LICENSE). The Publicus name and logo are Publicus's own and are not covered by that licence.

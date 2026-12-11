@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Runs the Publicus app from this checkout, building it first when its source
+# changed. Without arguments it opens the window; see ./publicus --help.
+set -euo pipefail
+
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+bin="$repo/app/target/release/publicus"
+
+if [ ! -x "$bin" ] || [ -n "$(find "$repo/version.txt" "$repo/app/Cargo.toml" "$repo/app/Cargo.lock" "$repo/app/src" "$repo/app/assets" -newer "$bin" -print -quit)" ]; then
+	. "$repo/packaging/env.sh"
+	echo "Building the app (the first time takes a few minutes) ..." >&2
+	(cd "$repo/app" && cargo build --release --locked --quiet)
+fi
+
+PUBLICUS_DATA="$repo" exec "$bin" "$@"

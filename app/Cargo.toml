@@ -1,0 +1,23 @@
+[package]
+name = "publicus"
+# Not the app's version: that is in ../version.txt, which release-please
+# keeps. This one stays put so that Cargo.lock never has to change with it.
+version = "0.0.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Installs the Publicus desktop theme for Linux and its icons"
+publish = false
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+eframe = { version = "0.38", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+egui_extras = { version = "0.38", default-features = false, features = ["svg"] }
+png = "0.18"
+sass-rs = "0.2"
+serde = { version = "1", features = ["derive"] }
+toml = "1"
+toml_edit = "0.25"
+
+[profile.release]
+strip = true

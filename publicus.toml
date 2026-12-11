@@ -1,0 +1,26 @@
+# The Publicus look. These are the defaults shipped with the app.
+# Changes made in the app's window are saved to ~/.config/publicus/publicus.toml,
+# which takes over from this file on that machine.
+
+[theme]
+# Theme folders are named <name>-Dark and <name>-Light.
+name = "Publicus"
+# Which one to switch the desktop to: dark (Noordzee) or light (Polderlicht).
+# Both are always built.
+variant = "dark"
+# Also link the theme into ~/.config/gtk-3.0. (~/.config/gtk-4.0 is always
+# linked: libadwaita apps read nothing else.)
+link_gtk3 = true
+
+[icons]
+# Which icons to install. Both come with every folder in Publicus green.
+#   morewaita  GNOME's own Adwaita icons with MoreWaita's extra app icons,
+#              as one icon theme called Publicus
+#   papirus    the Papirus icon theme, which redraws nearly every app icon
+set = "morewaita"
+
+[flatpak]
+# Folders every Flatpak app may read, so sandboxed apps can load the theme.
+filesystems = ["~/.themes"]
+# Make Flatpak apps use the theme through the GTK_THEME variable.
+set_gtk_theme_env = true

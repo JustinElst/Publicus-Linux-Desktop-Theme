@@ -1,0 +1,113 @@
+// Publicus: how a button and a field are drawn. The mixins `button` and
+// `entry` in the drawing files hand over to these when the Publicus palette
+// is on, so every control that uses them takes the design system's outline.
+
+$publicus-hover: if($variant == 'light', $surface-sunken, $surface-raised);
+
+// Focus: a 2 px ring in ink with a 2 px gap.
+@mixin publicus-focus-ring($offset: 2px) {
+	outline: 2px solid $text;
+	outline-offset: $offset;
+}
+
+@mixin publicus-button($t) {
+	@if $t == normal {
+		background-color: $surface-panel;
+		color: $text;
+		border: none;
+		box-shadow: inset 0 0 0 1px $border-control;
+		transition: $transition;
+	}
+	@if $t == hover {
+		background-color: $publicus-hover;
+		color: $text;
+		outline: 0 solid transparent;
+	}
+	@if $t == focus {
+		@include publicus-focus-ring;
+	}
+	@if $t == active {
+		background-color: $border-strong;
+		color: $text;
+	}
+	@if $t == disabled {
+		background-color: $surface-sunken;
+		box-shadow: inset 0 0 0 1px $border-subtle;
+		color: $text-disabled;
+		outline-color: transparent;
+	}
+	// Chosen is ink.
+	@if $t == checked {
+		background-color: $text;
+		box-shadow: none;
+		color: $surface-panel;
+	}
+	@if $t == checked-hover {
+		outline-color: transparent;
+		background-color: mix($text, $surface-panel, 85%);
+		color: $surface-panel;
+	}
+	@if $t == checked-disabled {
+		outline-color: transparent;
+		background-color: rgba($text, 0.35);
+		box-shadow: none;
+		color: $surface-panel;
+	}
+	@if $t == flat-normal {
+		background-color: transparent;
+		color: $text;
+		border: none;
+		box-shadow: none;
+		transition: $transition;
+	}
+	@if $t == flat-hover {
+		background-color: $overlay-hover;
+		color: $text;
+	}
+	@if $t == flat-focus {
+		color: $text;
+		@include publicus-focus-ring(-2px);
+	}
+	@if $t == flat-active {
+		background-color: $overlay-active;
+		color: $text;
+	}
+	@if $t == flat-disabled {
+		color: $text-secondary-disabled;
+		background-color: transparent;
+	}
+	@if $t == flat-checked {
+		background-color: $overlay-checked;
+		color: $text;
+	}
+	@if $t == flat-checked-disabled {
+		background-color: $overlay-checked;
+		color: $text-disabled;
+	}
+}
+
+@mixin publicus-entry($t, $fc: $primary) {
+	$ring: if($fc == $primary, $text, $fc);
+
+	@if $t == normal or $t == raised-normal {
+		transition: $transition;
+		border-image: none;
+		background-color: $surface-panel;
+		box-shadow: inset 0 0 0 1px $border-control;
+		color: $text;
+	}
+	@if $t == hover or $t == raised-hover {
+		background-color: $surface-panel;
+		box-shadow: inset 0 0 0 1px $text-subtle;
+	}
+	@if $t == focus or $t == checked or $t == raised-focus {
+		border-image: none;
+		background-color: $surface-panel;
+		box-shadow: inset 0 0 0 2px $ring;
+	}
+	@if $t == disabled or $t == raised-disabled {
+		background-color: $surface-sunken;
+		box-shadow: inset 0 0 0 1px $border-subtle;
+		color: $text-disabled;
+	}
+}

@@ -1,0 +1,31 @@
+// The palette: the Publicus design system, under Catppuccin's variable names
+@import 'color-palette-publicus';
+
+$colorscheme: 'publicus';
+
+// transparent opacity
+$opacity: 'default';
+
+// Theme primary color
+$theme: 'default';
+
+// Theme size
+$compact: 'false';
+
+// Theme translucent
+$translucent: 'false';
+
+// Panel translucent opacity
+$panel_opacity: 0.6;
+
+// Blackness style
+$blackness: 'false';
+
+// Windows outline style: a hairline round every window
+$outline: 'true';
+
+// Windows button style : mac/normal
+$window_button: 'normal';
+
+// Gnome-Shell float panel version
+$float: 'false';

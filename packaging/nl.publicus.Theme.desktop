@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Publicus Theme
+Comment=Install the Publicus desktop theme and its icons
+Exec=publicus
+Icon=nl.publicus.Theme
+Categories=Settings;DesktopSettings;GTK;
+Keywords=theme;gtk;gnome;icons;publicus;adwaita;papirus;appearance;
+Terminal=false
+StartupWMClass=nl.publicus.Theme

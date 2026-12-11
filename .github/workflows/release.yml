@@ -1,0 +1,60 @@
+# Releases. On every push to main, release-please keeps a "release" pull
+# request up to date: the next version, worked out from the commit messages
+# (feat:, fix:, feat!: ...), and the changelog. Merging that pull request
+# tags the release; the AppImage is then built here and attached to it.
+#
+# Needs, once, in the repository settings under Actions > General:
+# "Allow GitHub Actions to create and approve pull requests".
+name: Release
+
+on:
+  push:
+    branches: [main]
+  # Run by hand to get an AppImage of any branch as a build artifact.
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: release
+
+  # A tag made by release-please does not start other workflows, so the
+  # build for a release has to be a job of this one.
+  appimage:
+    needs: release-please
+    if: always() && (github.event_name == 'workflow_dispatch' || needs.release-please.outputs.release_created == 'true')
+    # An older Ubuntu on purpose: the app then runs on every distribution
+    # whose glibc is at least this one's.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Install packaging tools
+        run: sudo apt-get update && sudo apt-get install -y zsync desktop-file-utils
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build
+        run: packaging/build-appimage.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: publicus-appimage
+          path: |
+            dist/*.AppImage
+            dist/*.zsync
+      - name: Attach the AppImage to the release
+        if: needs.release-please.outputs.release_created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: gh release upload "$TAG" dist/*.AppImage dist/*.zsync --clobber

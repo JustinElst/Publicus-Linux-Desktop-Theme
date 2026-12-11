@@ -1,0 +1,6 @@
+// Publicus on GTK 4: see _publicus-components.scss.
+@import 'publicus-components';
+
+@if $colorscheme == 'publicus' {
+	@include publicus-components(4);
+}

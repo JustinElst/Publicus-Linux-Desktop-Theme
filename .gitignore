@@ -1,0 +1,12 @@
+# Build output
+/dist/
+/build/
+/app/target/
+
+# Written by themes/build.sh while it runs
+*-temp.scss
+themes/src/main/*/*.css
+!themes/src/main/gnome-shell/pad-osd.css
+
+# Editors
+.idea/
