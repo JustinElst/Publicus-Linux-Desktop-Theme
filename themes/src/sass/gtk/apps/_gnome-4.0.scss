@@ -159,15 +159,30 @@
 	}
 }
 
-#NautilusPathBar {
+// Files names these by class since GNOME 47 (`.nautilus-pathbar`,
+// `.nautilus-path-button`); the ids are what older versions use.
+#NautilusPathBar,
+.nautilus-pathbar {
 	/* background-color: if($variant == 'light', $grey-100, $titlebar-fill); */
 	background-color: $titlebar-fill;
 
 	border-radius: $corner-radius;
+	// As tall as the buttons beside it, whatever padding Files gives the
+	// buttons inside.
+	min-height: $medium-size;
 	margin: $space-size 0;
+
+	// The margin of the bar is the only one: without this the header bar's
+	// margin for menu buttons is added inside it and the bar grows.
+	> menubutton,
+	> menubutton > button {
+		margin-top: 0;
+		margin-bottom: 0;
+	}
 }
 
-#NautilusPathButton {
+#NautilusPathButton,
+.nautilus-path-button {
 	margin: 0 $space-size / 2;
 	border-radius: $corner-radius;
 	@extend %button-flat;
@@ -194,13 +209,15 @@
 	}
 }
 
-#NautilusFileChooser gridview.view {
+#NautilusFileChooser gridview.view,
+.nautilus-file-chooser gridview.view {
 	background-color: transparent;
 	margin: 10px 5px;
 	padding: 10px 5px;
 }
 
 #NautilusFileChooser columnview.view,
+.nautilus-file-chooser columnview.view,
 row.activatable > cell {
 	background-color: transparent;
 	padding: 1px 10px;

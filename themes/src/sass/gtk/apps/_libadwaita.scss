@@ -86,7 +86,10 @@
 		color: on($indicator, secondary);
 		border-radius: $modal-radius;
 		color: $text;
-		padding: 6px 0;
+		// A row holds at least a $small-size line, and its text does not start
+		// at the very edge of its highlight.
+		min-height: $small-size;
+		padding: $space-size 6px;
 
 		&:hover,
 		&:active,

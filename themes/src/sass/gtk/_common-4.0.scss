@@ -1427,7 +1427,10 @@ spinbutton {
 
 		> button {
 			padding: 0;
-			margin: $space-size;
+			// The buttons set the height of the whole spin button: $small-size and
+			// this margin make $medium-size, the height of an entry. With
+			// $space-size it came out 2px taller and pushed a header bar open.
+			margin: ($medium-size - $small-size) / 2 $space-size;
 
 			&.up:dir(ltr),
 			&.down:dir(rtl) {
@@ -2992,7 +2995,10 @@ tabbar {
 	tab {
 		@extend %tabbar_tab;
 		padding: $space-size;
-		margin: $space-size 2px;
+		// No margin above: a tab bar sits under a header bar, whose controls
+		// already keep $space-size from its lower edge. With a margin here too
+		// the tabs stood twice as far from the header as from the page.
+		margin: 0 2px $space-size;
 
 		&.needs-attention {
 			background-image: $tab_needs_attention_gradient;
@@ -5697,6 +5703,9 @@ window {
 	border: none;
 
 	&.csd {
+		// libadwaita (1.8 and newer) keeps the window's radius in this variable
+		// and apps round their own corners with it; its own value is 15px.
+		--window-radius: #{$window-radius};
 		border-radius: $window-radius;
 		margin: 0;
 		transition: none;
@@ -5742,6 +5751,7 @@ window {
 		&.tiled-right,
 		&.tiled-bottom,
 		&.tiled-left {
+			--window-radius: 0px;
 			border-radius: 0;
 			transition: none;
 		}
@@ -5852,7 +5862,10 @@ window {
 %normal_window_button {
 	min-height: 16px;
 	min-width: 16px;
-	padding: ($medium-size - 16px) / 2 0;
+	// 18px = the 16px icon and the 1px of padding around it (`> image` below).
+	// Counting only the icon made the button 2px taller than $medium-size, and
+	// a header bar with window buttons 2px taller than one without.
+	padding: ($medium-size - 18px) / 2 0;
 	margin-left: $space-size / 2 - 3px;
 	margin-right: $space-size / 2 - 3px;
 
