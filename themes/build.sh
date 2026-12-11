@@ -33,7 +33,7 @@ if command -v gnome-shell >/dev/null; then
 	shell_version="$(gnome-shell --version | cut -d ' ' -f 3 | cut -d . -f 1)"
 fi
 widgets=3-28
-for known in 40 42 44 46 47 48; do
+for known in 40 42 44 46 47 48 49; do
 	[[ "$shell_version" -ge "$known" ]] && widgets="$known-0"
 done
 
@@ -42,7 +42,8 @@ done
 cp -f "$SRC/sass/_tweaks.scss" "$SRC/sass/_tweaks-temp.scss"
 cp -f "$SRC/sass/gnome-shell/_common.scss" "$SRC/sass/gnome-shell/_common-temp.scss"
 sed -i "/\widgets/s/40-0/$widgets/" "$SRC/sass/gnome-shell/_common-temp.scss"
-if [[ "$widgets" == 3-28 ]]; then
+# Only these two sets bring their own rules for extensions.
+if [[ "$widgets" == 3-28 || "$widgets" == 49-0 ]]; then
 	sed -i "/\extensions/s/40-0/$widgets/" "$SRC/sass/gnome-shell/_common-temp.scss"
 fi
 

@@ -10,6 +10,12 @@ theirs:
     The code the Publicus theme is built on. It builds in turn on Vince
     Liuice's GTK themes (https://github.com/vinceliuice).
 
+  GNOME Shell
+    by the GNOME Project, GPL-2.0-or-later
+    https://gitlab.gnome.org/GNOME/gnome-shell
+    Its own stylesheet source is what the Publicus theme for GNOME Shell
+    49 and newer is drawn on.
+
   MoreWaita
     by Paulo Fino and contributors, GPL-3.0
     https://github.com/somepaulo/MoreWaita

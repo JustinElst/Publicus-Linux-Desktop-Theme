@@ -131,6 +131,7 @@ Publicus builds on other people's work. The theme's code and the icons are their
 | Work | Authors | Licence |
 |---|---|---|
 | [Catppuccin GTK Theme](https://github.com/Fausto-Korpsvart/Catppuccin-GTK-Theme), the code the Publicus theme is built on | Fausto-Korpsvart and contributors; it builds on [Vince Liuice](https://github.com/vinceliuice)'s GTK themes | GPL-3.0 |
+| [GNOME Shell](https://gitlab.gnome.org/GNOME/gnome-shell), whose own stylesheet source the theme for GNOME Shell 49 and newer is drawn on | The GNOME Project | GPL-2.0-or-later |
 | [MoreWaita](https://github.com/somepaulo/MoreWaita), icons for many more apps in the style of GNOME's own | Paulo Fino and contributors | GPL-3.0 |
 | [Adwaita icon theme](https://gitlab.gnome.org/GNOME/adwaita-icon-theme), whose folder icons are repainted from the copy on your computer | The GNOME Project | LGPL-3.0 or CC BY-SA 3.0 |
 | [Adwaita Colors](https://github.com/dpejoh/Adwaita-colors), where the way of recolouring Adwaita's folders comes from | dpejoh and contributors | GPL-3.0 |

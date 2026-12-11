@@ -1,0 +1,381 @@
+// The Publicus design system's component rules for the Shell, laid over
+// GNOME Shell's own widget files. Colours come from _publicus-colors and the
+// way a button or a field is drawn from _publicus-drawing; what is left is
+// here: the parts whose shape or meaning the design system fixes.
+//
+//   what floats has a hairline and one soft shadow   (menus, popovers, dialogs, the OSD)
+//   what rests has no shadow                         (cards, tiles, the dash, the top bar)
+//   chosen and checked are ink, never green          (tiles that are on, checkboxes, switches, sliders)
+//   green is go and where you are                    (the default button; today, the open workspace)
+//   red, yellow and blue are signs                   (failed, needs you, running)
+//   focus is a 2 px ring in ink
+
+// A control whose edge is its border, so the focus ring can take the
+// border's place and a gap inside it without anything moving. $pv and $ph
+// are the padding the control has with no border at all.
+@mixin publicus-edge($width, $color, $pv, $ph) {
+	border: $width solid $color;
+	padding: ($pv - $width) ($ph - $width);
+}
+
+// The ring round something filled: ink outside, a gap in the surface colour,
+// then the fill. Needs a 2 px border to be there already.
+@mixin publicus-ring-on-fill($gap: $bg_color) {
+	border-color: $text;
+	box-shadow: inset 0 0 0 2px $gap !important;
+}
+
+//
+// What floats
+//
+
+.popup-menu-content,
+.candidate-popup-content,
+.modal-dialog,
+.notification-banner,
+.switcher-list,
+.osd-window,
+.screenshot-ui-panel,
+.workspace-switcher,
+.keyboard-subkeys-boxpointer,
+#LookingGlassDialog {
+	background-color: $surface-raised;
+	border: 1px solid $border-strong;
+	box-shadow: $shadow_2;
+}
+
+// A label that follows the pointer is the smallest thing that floats.
+.dash-label,
+.window-caption,
+.screenshot-ui-tooltip {
+	background-color: $surface-raised;
+	border: 1px solid $border-strong;
+	color: $text;
+	border-radius: $small_radius;
+	box-shadow: none;
+}
+
+//
+// The top bar
+//
+
+#panel {
+	// a hairline under the bar, as under a header bar
+	box-shadow: inset 0 -1px 0 0 $panel_border_color;
+
+	&:overview,
+	&.unlock-screen,
+	&.login-screen {
+		box-shadow: none;
+	}
+
+	.panel-button {
+		// the dot of the workspace you are on
+		&#panelActivities .workspace-dot {
+			background-color: $panel_fg_color;
+		}
+	}
+}
+
+//
+// Chosen is ink
+//
+
+// Checkboxes: a box you can see, ink when it is on.
+.check-box {
+	StBin {
+		border-radius: 8px;
+	}
+
+	&:focus StBin {
+		background-color: rgba(0, 0, 0, 0.01);
+		box-shadow: inset 0 0 0 2px $text !important;
+	}
+
+	StIcon {
+		border-radius: 6px;
+		border: 2px solid $border-control;
+		background-color: $surface-panel;
+		color: transparent;
+	}
+
+	&:hover StIcon,
+	&:active StIcon {
+		border-color: $text;
+	}
+
+	&:checked StIcon {
+		background-color: $chosen_bg_color;
+		border-color: $chosen_bg_color;
+		color: $chosen_fg_color;
+	}
+
+	&:checked:hover StIcon,
+	&:checked:active StIcon {
+		background-color: $chosen_hover_bg_color;
+		border-color: $chosen_hover_bg_color;
+		color: $chosen_fg_color;
+	}
+
+	&:insensitive StIcon {
+		border-color: $border-subtle;
+		background-color: $surface-sunken;
+	}
+}
+
+// Switches: the edge colour when off, ink when on.
+.toggle-switch {
+	background: $border-control;
+	color: $surface-panel;
+
+	&:hover {
+		background: mix($text, $border-control, 20%);
+	}
+
+	.handle {
+		background: $surface-panel;
+		box-shadow: none;
+	}
+
+	&:checked {
+		background: $chosen_bg_color;
+		color: $chosen_fg_color;
+
+		&:hover {
+			background-color: $chosen_hover_bg_color;
+			color: $chosen_fg_color;
+		}
+
+		.handle {
+			background: $surface-panel;
+		}
+	}
+}
+
+// A slider is a choice: ink.
+.slider {
+	color: $text;
+	-barlevel-height: 4px;
+	-barlevel-background-color: $border-control;
+	-barlevel-active-background-color: $text;
+	-barlevel-overdrive-color: $failed_color;
+
+	&:hover {
+		color: $text;
+	}
+}
+
+// Quick settings tiles. Off: a panel with an edge. On: ink.
+$tile_pv: 0;
+
+.quick-toggle {
+	&,
+	&:hover,
+	&:active {
+		border: 1px solid $border-control;
+	}
+
+	&:focus {
+		border-color: $text;
+		box-shadow: inset 0 0 0 1px $text !important;
+	}
+
+	&:checked {
+		background-color: $chosen_bg_color;
+		color: $chosen_fg_color;
+		border-color: $chosen_bg_color;
+		box-shadow: none;
+
+		&:hover,
+		&:active {
+			background-color: $chosen_hover_bg_color;
+			border-color: $chosen_hover_bg_color;
+			color: $chosen_fg_color;
+		}
+
+		&:focus {
+			border-color: $text;
+			box-shadow: inset 0 0 0 2px $bg_color !important;
+		}
+	}
+
+	&:insensitive {
+		border-color: $border-subtle;
+	}
+}
+
+.quick-toggle-has-menu {
+	// the two halves share one edge
+	& .quick-toggle {
+		&:ltr { border-right-width: 0; }
+		&:rtl { border-left-width: 0; }
+		&:ltr:last-child { border-right-width: 1px; }
+		&:rtl:last-child { border-left-width: 1px; }
+	}
+
+	& .quick-toggle-menu-button {
+		background-color: $surface-panel;
+		color: $text;
+		border: 1px solid $border-control;
+		box-shadow: none;
+
+		&:ltr { border-left-width: 0; }
+		&:rtl { border-right-width: 0; }
+
+		&:hover { background-color: publicus-step($surface-panel, $text, 8%); }
+		&:active { background-color: publicus-step($surface-panel, $text, 16%); }
+		&:focus {
+			border-color: $text;
+			box-shadow: inset 0 0 0 1px $text !important;
+		}
+
+		&:checked {
+			background-color: $chosen_bg_color;
+			color: $chosen_fg_color;
+			border-color: $chosen_bg_color;
+			box-shadow: none;
+
+			&:hover,
+			&:active {
+				background-color: $chosen_hover_bg_color;
+				border-color: $chosen_hover_bg_color;
+				box-shadow: none;
+			}
+
+			&:focus {
+				border-color: $text;
+				box-shadow: inset 0 0 0 2px $bg_color !important;
+			}
+		}
+	}
+
+	& .quick-toggle-separator {
+		background-color: $border-control;
+	}
+
+	&:checked .quick-toggle-separator {
+		background-color: mix($chosen_fg_color, $chosen_bg_color, 35%);
+	}
+}
+
+// The header of a tile's menu: the round icon is ink when the tile is on.
+.quick-toggle-menu .header .icon {
+	border-radius: $control_radius;
+	background-color: transparentize($text, 0.88);
+	color: $text;
+
+	&.active {
+		background-color: $chosen_bg_color;
+		color: $chosen_fg_color;
+	}
+}
+
+//
+// Where you are
+//
+
+// Today: green ink on the current tint, not a green disc. The calendar
+// opens with today picked, so today keeps its tint when it is the picked day;
+// another day that is picked is a chosen thing, and ink.
+.calendar .calendar-day {
+	&:selected {
+		background-color: $chosen_bg_color;
+		color: $chosen_fg_color;
+		box-shadow: none;
+
+		&:hover { background-color: $chosen_hover_bg_color; }
+		&:focus { box-shadow: inset 0 0 0 2px $bg_color !important; border: 2px solid $text; }
+	}
+
+	&.calendar-today,
+	&.calendar-today:selected,
+	&.calendar-today:hover,
+	&.calendar-today:active {
+		background-color: $current_tint;
+		color: $current_ink !important;
+		box-shadow: inset 0 0 0 1px $current_edge;
+		border: none;
+		font-weight: 800;
+	}
+
+	&.calendar-today:focus {
+		box-shadow: inset 0 0 0 2px $text !important;
+	}
+
+	// the dot under a day with events is ink, and green under today
+	&.calendar-day-with-events {
+		background-image: url('assets/calendar-events.svg') !important;
+	}
+	&.calendar-day-with-events:selected {
+		background-image: url('assets/calendar-events-chosen.svg') !important;
+	}
+	&.calendar-today.calendar-day-with-events,
+	&.calendar-today.calendar-day-with-events:selected {
+		background-image: url('assets/calendar-events-today.svg') !important;
+	}
+}
+
+// The date above the calendar is a heading, also when it cannot be pressed.
+.datemenu-today-button {
+	&,
+	&:insensitive {
+		color: $text;
+		box-shadow: none;
+	}
+
+	.day-label {
+		color: $text-subtle;
+	}
+}
+
+// The workspace you are on.
+.workspace-thumbnail-indicator {
+	border: 3px solid $current_edge;
+}
+
+.ws-switcher-indicator:active {
+	background-color: $current_edge;
+}
+
+// The window the switcher will land on.
+.cycler-highlight {
+	border: 3px solid $text;
+}
+
+// The window or app the switcher will land on: the ring, as for focus.
+.switcher-list .item-box {
+	&:selected,
+	&:outlined {
+		background-color: transparentize($text, 0.9);
+		box-shadow: inset 0 0 0 2px $text;
+	}
+}
+
+//
+// Green is go
+//
+
+// The default button of a dialog is the one green fill.
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:default {
+	@include button(normal, $style: default);
+	&:hover { @include button(hover, $style: default); }
+	&:active { @include button(active, $style: default); }
+	&:focus { @include button(focus, $style: default); }
+	&:insensitive { @include button(insensitive, $style: default); }
+}
+
+//
+// Quiet until touched
+//
+
+// The close and expand buttons of a message.
+.message .message-header {
+	.message-expand-button,
+	.message-close-button {
+		@include button(normal, $style: flat);
+		color: $text-subtle;
+		&:hover { @include button(hover, $style: flat); }
+		&:active { @include button(active, $style: flat); }
+		&:focus { @include button(focus, $style: flat); }
+	}
+}

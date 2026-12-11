@@ -1,0 +1,71 @@
+// GNOME Shell 49, 50 and 51.
+//
+// From GNOME 49 on the theme no longer patches the Colloid widget files of
+// older Shells. This set is GNOME Shell 51's own Sass (data/theme/
+// gnome-shell-sass, GPL-2.0-or-later), so every selector and size is the
+// one the Shell uses, drawn in the Publicus design system:
+//
+//   widgets-49-0/_publicus-colors      the tokens, under GNOME's names
+//   widgets-49-0/_publicus-drawing     button, field, tile, focus ring
+//   widgets-49-0/_publicus-components  the rules a stock widget file cannot
+//                                      express: chosen is ink, where you are
+//                                      is a tint, what floats has a hairline
+//
+// The other files in the folder are GNOME's, changed in few places: the
+// radii, ink where GNOME uses its accent colour, the night's ink on the lock
+// screen in both modes, and the yellow sign for recording and sharing on the
+// top bar. Most of these are marked "Publicus:".
+//
+// The Shell keeps its own stylesheet loaded under a theme. What is marked
+// !important there wins over a theme's plain rule, so a rule of ours that
+// answers one is marked !important too (the focus rings above all).
+
+@import 'widgets-49-0/publicus-colors';
+@import 'widgets-49-0/publicus-drawing';
+@import 'widgets-49-0/common';
+
+// Primary widgets
+@import 'widgets-49-0/base';
+@import 'widgets-49-0/entries';
+@import 'widgets-49-0/buttons';
+@import 'widgets-49-0/check-box';
+@import 'widgets-49-0/switches';
+@import 'widgets-49-0/slider';
+@import 'widgets-49-0/scrollbars';
+// Popovers
+@import 'widgets-49-0/popovers';
+@import 'widgets-49-0/calendar';
+@import 'widgets-49-0/message-list';
+@import 'widgets-49-0/ibus-popup';
+// Notifications
+@import 'widgets-49-0/notifications';
+// Dialogs
+@import 'widgets-49-0/dialogs';
+// OSDs
+@import 'widgets-49-0/osd';
+@import 'widgets-49-0/switcher-popup';
+@import 'widgets-49-0/workspace-switcher';
+@import 'widgets-49-0/screenshot';
+// Panel
+@import 'widgets-49-0/panel';
+@import 'widgets-49-0/corner-ripple';
+@import 'widgets-49-0/quick-settings';
+// Overview
+@import 'widgets-49-0/overview';
+@import 'widgets-49-0/window-picker';
+@import 'widgets-49-0/search-entry';
+@import 'widgets-49-0/search-results';
+@import 'widgets-49-0/dash';
+@import 'widgets-49-0/app-grid';
+@import 'widgets-49-0/workspace-thumbnails';
+// A11y / misc
+@import 'widgets-49-0/a11y';
+@import 'widgets-49-0/misc';
+@import 'widgets-49-0/keyboard';
+@import 'widgets-49-0/looking-glass';
+@import 'widgets-49-0/qr-code';
+// Lock / login screen
+@import 'widgets-49-0/login-lock';
+
+// Publicus
+@import 'widgets-49-0/publicus-components';

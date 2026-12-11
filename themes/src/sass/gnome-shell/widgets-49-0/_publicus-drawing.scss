@@ -1,0 +1,353 @@
+// Publicus: how the Shell draws a button, a field, a tile and a focus ring.
+//
+// These are the mixins of GNOME Shell's `_drawing.scss`, with the same names
+// and arguments, so the widget files in this folder call them unchanged. What
+// they draw is the Publicus design system:
+//
+//   a control is a surface with a 1 px edge; resting things have no shadow
+//   chosen (checked, toggled) is ink: the text colour as the fill
+//   the default button is the one green fill
+//   focus is a 2 px ring in ink
+
+// GNOME computes these at run time from the accent. Publicus has no accent
+// to follow, so they are worked out here and the stylesheet holds plain
+// colours.
+@function st-mix($c1, $c2, $w) {
+	@return mix($c1, $c2, $w);
+}
+@function st-transparentize($c, $a) {
+	@return transparentize($c, $a);
+}
+@function st-lighten($c, $a) {
+	@return lighten($c, $a);
+}
+@function st-darken($c, $a) {
+	@return darken($c, $a);
+}
+
+// Function to convert px values to em
+@function to_em($input, $base: 16px) {
+	// multiplied and divided by 1000 to make up for round() shortcoming
+	$em_value: ($input / $base) * 1.091 * 1000;
+	@return round($em_value) / 1000 * 1em;
+}
+
+@function hc_color_mix($c, $mc: $hc_mix_color, $mf: $hc_mix_factor) {
+	@return $c;
+}
+
+@function focus_bg_color($bg, $fc: $accent_color) {
+	@return $bg;
+}
+
+// A step towards the text colour: how a surface answers the pointer.
+@function publicus-step($surface, $ink, $amount) {
+	@return mix($ink, $surface, $amount);
+}
+
+// The surface a control stands on decides its own: on what floats and on
+// the page a control is a panel.
+@function publicus-control-bg($ink, $ground) {
+	@if $ground == $bg_color or $ground == $osd_bg_color or $ground == $system_base_color or $ground == $system_bg_color {
+		@return $surface-panel;
+	}
+	@return publicus-step($ground, $ink, 6%);
+}
+
+@mixin draw_hc_inset($width: 1px, $ic: $hc_inset_color, $border: false, $no_inset: false) {
+}
+
+// Focus: a 2 px ring in ink, drawn inside the control (the Shell clips what
+// is drawn outside one in lists and grids).
+//
+// Every focus ring is marked !important, here and in button() and entry().
+// The Shell keeps its own stylesheet loaded under a theme, and its rings are
+// !important in the desktop's accent colour: an unmarked ring of ours loses
+// to them, and focus would be blue or green instead of ink.
+@mixin focus_ring($width: 2px, $fc: $accent_color, $border: false) {
+	box-shadow: inset 0 0 0 $width $fc !important;
+	@if $border {
+		border: $width solid $fc !important;
+		box-shadow: none;
+	}
+}
+
+// Mixin to convert provided font size in pt to em units
+@mixin fontsize($size, $base: 16px, $unit: pt) {
+	// if pt, convert into unitless value with the assumption: 1pt = 1.091px
+	$adjusted_size: if($unit == pt, $size * 1.091, $size) * 1000;
+	$rounded_size: round($adjusted_size / $base) / 1000;
+	font-size: $rounded_size * 1em;
+}
+
+// Fill the background of a panel button. A box-shadow, because panel
+// buttons use a transparent border to fake padding. No blur.
+@mixin panel_button_fill($bg) {
+	box-shadow: inset 0 0 0 100px $bg;
+}
+
+// A field: a panel with a 1 px edge; 2 px of ink when it has the focus.
+@mixin entry($type, $c: $fg_color, $bc: $bg_color, $style: null, $always_dark: false) {
+	$entry_bg_color: publicus-control-bg($c, $bc);
+	$edge: $border-control;
+	$ring: $c;
+
+	// over the blurred wallpaper of the lock screen a field is a veil
+	@if $style == 'lockscreen' {
+		$entry_bg_color: transparentize($c, 0.9);
+		$edge: transparentize($c, 0.6);
+	}
+
+	@if $type == 'normal' {
+		background-color: $entry_bg_color;
+		color: $c;
+		box-shadow: inset 0 0 0 1px $edge;
+	}
+	@if $type == 'focus' {
+		background-color: $entry_bg_color;
+		color: $c;
+		box-shadow: inset 0 0 0 2px $ring !important;
+	}
+	@if $type == 'hover' {
+		background-color: $entry_bg_color;
+		color: $c;
+		box-shadow: inset 0 0 0 1px if($style == 'lockscreen', $c, $text-subtle);
+	}
+	@if $type == 'insensitive' {
+		background-color: if($style == 'lockscreen', transparentize($c, 0.95), $surface-sunken);
+		color: transparentize($c, 0.5);
+		box-shadow: inset 0 0 0 1px if($style == 'lockscreen', transparentize($c, 0.8), $border-subtle);
+	}
+}
+
+// Button drawing function
+@mixin button($type, $tc: $fg_color, $c: $bg_color, $style: null, $always_dark: false) {
+	//
+	// $type:   normal, focus, hover, active, checked, insensitive, undecorated
+	// $tc:     the ink on the ground the button stands on
+	// $c:      that ground
+	// $style:  null (a plain button), card, notification, dialog, flat,
+	//          default (the primary action), lockscreen
+	//
+	$fill: publicus-control-bg($tc, $c);
+	$edge: $border-control;
+	$ink: $tc;
+	$hover: publicus-step($fill, $tc, 8%);
+	$active: publicus-step($fill, $tc, 16%);
+	$checked: $tc;
+	$checked_ink: $fill;
+	$checked_hover: publicus-step($tc, $fill, 15%);
+	$disabled: $surface-sunken;
+	$disabled_edge: $border-subtle;
+	$ring: $tc;
+
+	@if $style == 'card' {
+		$fill: $card_bg_color;
+		$edge: $card_shadow_border_color;
+		$hover: publicus-step($fill, $tc, 6%);
+		$active: publicus-step($fill, $tc, 12%);
+		$disabled: $fill;
+		$disabled_edge: $border-subtle;
+	}
+
+	// a flat control has no surface of its own until it is touched
+	@if $style == 'flat' {
+		$fill: transparent;
+		$edge: transparent;
+		$hover: transparentize($tc, 0.92);
+		$active: transparentize($tc, 0.86);
+		$checked: transparentize($tc, 0.88);
+		$checked_ink: $tc;
+		$checked_hover: transparentize($tc, 0.84);
+		$disabled: transparent;
+		$disabled_edge: transparent;
+	}
+
+	// the one green fill
+	@if $style == 'default' {
+		$fill: $primary_bg_color;
+		$edge: $primary_bg_color;
+		$ink: $primary_fg_color;
+		$hover: $primary_hover_bg_color;
+		$active: $primary_active_bg_color;
+		$checked: $primary_active_bg_color;
+		$checked_ink: $primary_fg_color;
+		$checked_hover: $primary_active_bg_color;
+		$ring: $text;
+	}
+
+	// over the blurred wallpaper of the lock screen a button is a veil
+	@if $style == 'lockscreen' {
+		$fill: transparentize($tc, 0.9);
+		$edge: transparentize($tc, 0.6);
+		$hover: transparentize($tc, 0.84);
+		$active: transparentize($tc, 0.78);
+		$checked: $tc;
+		$checked_ink: #14202b;
+		$checked_hover: transparentize($tc, 0.1);
+		$disabled: transparentize($tc, 0.95);
+		$disabled_edge: transparentize($tc, 0.8);
+	}
+
+	@if $type == 'normal' {
+		color: $ink;
+		background-color: $fill;
+		box-shadow: inset 0 0 0 1px $edge;
+	} @else if $type == 'hover' {
+		color: $ink;
+		background-color: $hover;
+	} @else if $type == 'active' {
+		color: $ink;
+		background-color: $active;
+	} @else if $type == 'checked' {
+		color: $checked_ink;
+		background-color: $checked;
+		box-shadow: none;
+		&:hover {
+			background-color: $checked_hover;
+		}
+		&:active {
+			background-color: $checked_hover;
+		}
+	} @else if $type == 'insensitive' {
+		color: transparentize($ink, 0.5);
+		background-color: $disabled;
+		box-shadow: inset 0 0 0 1px $disabled_edge;
+		@if $style == 'default' {
+			color: $text-subtle;
+		}
+	} @else if $type == 'focus' {
+		color: $ink;
+		box-shadow: inset 0 0 0 2px $ring !important;
+	} @else if $type == 'undecorated' {
+		background-color: transparent;
+		border-color: transparent;
+		box-shadow: none;
+
+		&:insensitive {
+			background-color: transparent !important;
+		}
+	}
+}
+
+// Helper mixin for button-like elements with an icon
+@mixin tile_button($fg: $system_fg_color, $bg: $system_bg_color, $raised: false, $system: true) {
+	@extend %tile;
+
+	@if $raised {
+		@include button(normal, $tc: $fg, $c: $bg);
+		&:focus { @include button(focus, $tc: $fg, $c: $bg); }
+		&:hover { @include button(hover, $tc: $fg, $c: $bg); }
+		&:active { @include button(active, $tc: $fg, $c: $bg); }
+		&:highlighted, &:selected,
+		&:checked { @include button(checked, $tc: $fg, $c: $bg); }
+		&:insensitive { @include button(insensitive, $tc: $fg, $c: $bg); }
+	} @else {
+		@include button(normal, $tc: $fg, $c: $bg, $style: flat);
+		background-color: transparent;
+		&:focus { @include button(focus, $tc: $fg, $c: $bg, $style: flat); }
+		&:hover { @include button(hover, $tc: $fg, $c: $bg, $style: flat); }
+		&:active { @include button(active, $tc: $fg, $c: $bg, $style: flat); }
+		&:highlighted, &:selected,
+		&:checked { @include button(checked, $tc: $fg, $c: $bg, $style: flat); }
+		&:insensitive { @include button(insensitive, $tc: $fg, $c: $bg, $style: flat); }
+	}
+
+	// where it would land: the current tint with a green edge
+	&:drop {
+		background-color: $current_tint;
+		box-shadow: inset 0 0 0 2px $current_edge;
+	}
+}
+
+// styling for all menuitems in popovers
+@mixin menuitem($bg) {
+	@extend %menuitem;
+
+	@include button(undecorated, $c: $bg, $style: flat);
+	&:active { @include button(active, $c: $bg, $style: flat); }
+	&:hover, &:selected, &:checked { @include button(hover, $c: $bg, $style: flat); }
+	&:insensitive { @include button(insensitive, $c: $bg, $style: flat); box-shadow: none; }
+}
+
+// Panel menu/button drawing function
+@mixin panel_button($bg: $panel_fg_color, $fg: $panel_fg_color, $style: null, $highlighted_child: false, $child_class: '') {
+	//
+	// $style:              'filled' if the button is a plate (a sign)
+	// $highlighted_child:  if true, the child element takes the fill
+	// $child_class:        class name of that child
+	//
+	transition-duration: 150ms;
+	border: 3px solid transparent;
+	background-color: transparent;
+	border-radius: $small_radius + 3px;
+
+	font-weight: bold;
+	color: $fg;
+
+	$fill: transparent;
+	$hover_fill: transparentize($fg, 0.9);
+	$active_fill: transparentize($fg, 0.82);
+	$active_hover_fill: transparentize($fg, 0.78);
+
+	@if $style == 'filled' {
+		$fill: $bg;
+		$hover_fill: publicus-step($bg, $fg, 8%);
+		$active_fill: publicus-step($bg, $fg, 14%);
+		$active_hover_fill: publicus-step($bg, $fg, 18%);
+	}
+
+	@include panel_button_fill($fill);
+
+	&:hover {
+		@include panel_button_fill($hover_fill);
+	}
+
+	// the ring is all a shadow can draw here, so focus shows the ring
+	// and an open menu shows the fill
+	&:focus {
+		box-shadow: inset 0 0 0 2px $fg;
+	}
+
+	&:active, &:checked {
+		@include panel_button_fill($active_fill);
+
+		&:hover {
+			@include panel_button_fill($active_hover_fill);
+		}
+	}
+
+	@if $highlighted_child {
+		background: none !important;
+		box-shadow: none !important;
+		border: none !important;
+
+		#{$child_class} {
+			transition-duration: 150ms;
+			border: 3px solid transparent;
+			border-radius: $small_radius + 3px;
+		}
+
+		&:hover {
+			#{$child_class} {
+				@include panel_button_fill($hover_fill);
+			}
+		}
+
+		&:focus {
+			#{$child_class} {
+				box-shadow: inset 0 0 0 2px $fg;
+			}
+		}
+
+		&:active, &:checked {
+			#{$child_class} {
+				@include panel_button_fill($active_fill);
+
+				&:hover {
+					@include panel_button_fill($active_hover_fill);
+				}
+			}
+		}
+	}
+}

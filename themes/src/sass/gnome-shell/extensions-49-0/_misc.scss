@@ -1,0 +1,173 @@
+// Other extensions (GNOME 49 and later).
+
+//
+// Blur my Shell
+//
+// A Shell stylesheet cannot blur anything: Blur my Shell does that in code,
+// and makes the bar, the dock or the overview see-through with a stylesheet
+// of its own, which the Shell lets win over a theme. Publicus surfaces are
+// opaque (no glass), so nothing is see-through unless that extension makes
+// it so. When it does, what is left standing on the blurred wallpaper has to
+// stay readable, and no hairline may be left hanging round a surface that
+// is gone. The extension darkens what it blurs, so text and icons on it are
+// the night's ink in both modes; only its light veil over the bar carries
+// the day's ink.
+//
+// What the extension colours itself cannot be changed from here. That is
+// the look of the overview when its "components" are styled (its default:
+// by day it then draws dark labels on the blur), and of every menu and
+// dialog when its "Popups" blur is on (they then take the desktop's accent
+// colour). Turn those two off there to keep the Publicus look.
+
+$on_blur: #e7ecf0; // text.default at night
+$on_blur_ink: #14202b; // text.default by day
+
+#panel.transparent-panel,
+#panel.dark-panel,
+#panel.contrasted-panel,
+#panel.gradient-panel,
+#panel.gradient-panel-reverse {
+	box-shadow: none;
+	border: none;
+	color: $on_blur;
+
+	.panel-button {
+		color: $on_blur;
+
+		&:hover { box-shadow: inset 0 0 0 100px transparentize($on_blur, 0.86); }
+		&:focus { box-shadow: inset 0 0 0 2px $on_blur; }
+		&:active,
+		&:checked { box-shadow: inset 0 0 0 100px transparentize($on_blur, 0.78); }
+
+		&#panelActivities .workspace-dot {
+			background-color: $on_blur;
+		}
+
+		&.clock-display {
+			box-shadow: none;
+
+			.clock { color: $on_blur; }
+			&:hover .clock { box-shadow: inset 0 0 0 100px transparentize($on_blur, 0.86); }
+			&:focus .clock { box-shadow: inset 0 0 0 2px $on_blur; }
+			&:active .clock,
+			&:checked .clock { box-shadow: inset 0 0 0 100px transparentize($on_blur, 0.78); }
+		}
+	}
+}
+
+// the light veil carries the day's ink
+#panel.light-panel {
+	box-shadow: none;
+	border: none;
+	color: $on_blur_ink;
+
+	.panel-button {
+		color: $on_blur_ink;
+
+		&:hover { box-shadow: inset 0 0 0 100px transparentize($on_blur_ink, 0.9); }
+		&:focus { box-shadow: inset 0 0 0 2px $on_blur_ink; }
+		&:active,
+		&:checked { box-shadow: inset 0 0 0 100px transparentize($on_blur_ink, 0.82); }
+
+		&#panelActivities .workspace-dot {
+			background-color: $on_blur_ink;
+		}
+
+		&.clock-display {
+			box-shadow: none;
+
+			.clock { color: $on_blur_ink; }
+			&:hover .clock { box-shadow: inset 0 0 0 100px transparentize($on_blur_ink, 0.9); }
+			&:focus .clock { box-shadow: inset 0 0 0 2px $on_blur_ink; }
+			&:active .clock,
+			&:checked .clock { box-shadow: inset 0 0 0 100px transparentize($on_blur_ink, 0.82); }
+		}
+	}
+}
+
+// a dash or dock without its surface: Blur my Shell darkens what it blurs
+// and draws the running dots white, so the icons of the dock that take the
+// text colour (the app grid button, symbolic icons) take the night's ink
+.transparent-dash .dash-background,
+#dash.transparent-dash .dash-background {
+	box-shadow: none;
+}
+
+#dash.transparent-dash .dash-item-container {
+	.show-apps,
+	.overview-tile {
+		color: $on_blur;
+
+		.overview-icon {
+			color: $on_blur;
+		}
+
+		&:hover .overview-icon,
+		&.focused .overview-icon {
+			box-shadow: inset 0 0 0 100px transparentize($on_blur, 0.86);
+		}
+
+		&:active .overview-icon,
+		&:checked .overview-icon {
+			box-shadow: inset 0 0 0 100px transparentize($on_blur, 0.78);
+		}
+
+		&:focus .overview-icon {
+			box-shadow: inset 0 0 0 2px $on_blur !important;
+		}
+	}
+}
+
+#dash.transparent-dash .dash-separator {
+	box-shadow: inset 0 0 0 1px transparentize($on_blur, 0.7);
+}
+
+// the overview on a blurred wallpaper, when the extension leaves its parts
+// to the theme: what stands on the page itself (labels, arrows, dots) takes
+// the night's ink; panels keep their own
+@if $variant == 'light' {
+	.blurred-overview {
+		#overview,
+		#overviewGroup {
+			color: $on_blur;
+		}
+
+		.icon-grid .overview-tile,
+		.grid-search-results .overview-tile,
+		.app-folder .overview-tile,
+		.search-statustext,
+		.page-navigation-arrow,
+		.workspace-thumbnails .placeholder {
+			color: $on_blur;
+		}
+
+		.icon-grid .overview-tile,
+		.grid-search-results .overview-tile {
+			&:hover { background-color: transparentize($on_blur, 0.9); }
+			&:focus { box-shadow: inset 0 0 0 2px $on_blur !important; }
+			&:active,
+			&:selected,
+			&:highlighted,
+			&:checked { background-color: transparentize($on_blur, 0.84); }
+		}
+
+		.page-indicator .page-indicator-icon {
+			background-color: $on_blur;
+		}
+
+		// a tile inside a folder that is open stands on the folder's panel
+		.app-folder-dialog .overview-tile {
+			color: $text;
+
+			&:hover { background-color: transparentize($text, 0.92); }
+			&:focus { box-shadow: inset 0 0 0 2px $text !important; }
+		}
+
+		#panel:overview .panel-button {
+			color: $on_blur;
+
+			&#panelActivities .workspace-dot { background-color: $on_blur; }
+			&.clock-display .clock { color: $on_blur; }
+		}
+	}
+}

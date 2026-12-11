@@ -1,0 +1,132 @@
+// Publicus: the colours of the Shell, under the names GNOME Shell's own Sass
+// uses. The widget files in this folder are GNOME Shell 51's, and read these
+// as they read GNOME's `_colors.scss`; every value is a token of the Publicus
+// design system (tokens/publicus.css), by way of `_color-palette-publicus`.
+//
+//   surface.canvas   the overview and the top bar: the page behind everything
+//   surface.panel    cards and controls: tiles, messages, fields
+//   surface.raised   what floats: menus, popovers, dialogs, the OSD
+//
+// The accent of GNOME ("-st-accent-color") is not used anywhere: green is
+// kept for the one primary action and for where you are, chosen things are
+// ink, and red, yellow and blue are signs.
+
+$contrast: 'normal';
+
+// Where you are: green ink on a faint green tint, with a green edge.
+$current_ink: $current-ink;
+$current_tint: if($variant == 'light', #e6f4ea, rgba(#2eaf65, 0.16));
+$current_edge: if($variant == 'light', #1f9451, #2eaf65);
+
+// The one primary action.
+$primary_bg_color: $primary;
+$primary_hover_bg_color: if($variant == 'light', #0a6634, #74d697);
+$primary_active_bg_color: if($variant == 'light', #064723, #9de1b3);
+$primary_fg_color: if($variant == 'light', #ffffff, #0c1217);
+
+// Chosen is ink: the text colour as the fill, the surface as the mark.
+$chosen_bg_color: $text;
+$chosen_fg_color: $surface-panel;
+$chosen_hover_bg_color: mix($text, $surface-panel, 85%);
+
+// The signs.
+$failed_color: $error;
+$failed_hover_color: if($variant == 'light', #962015, #ffada0);
+$on_failed_color: if($variant == 'light', #ffffff, #0c1217);
+$needs_plate_color: #ffc51a;
+$on_needs_color: #14202b;
+$running_color: $sign-running;
+
+// One soft shadow under what floats; nothing under what rests.
+$shadow_2: 0 12px 32px -8px if($variant == 'light', rgba(#14202b, 0.22), rgba(#000000, 0.6));
+
+// Radii: panels 7, small parts 5, controls 8, checkboxes 6.
+$panel_radius: 7px;
+$small_radius: 5px;
+$control_radius: 8px;
+
+// GNOME's names.
+$light_1: #ffffff;
+$_base_color_dark: #0a0f13;
+$_base_color_light: #f3f4ef;
+
+$base_color: $surface-panel;
+$bg_color: $surface-raised;
+$fg_color: $text;
+
+$osd_fg_color: $text;
+$osd_bg_color: $surface-raised;
+
+// The overview is the page.
+$system_base_color: $surface-canvas;
+$system_fg_color: $text;
+
+// The lock screen is not: what stands there stands on the wallpaper, which
+// the Shell itself blurs and darkens, by day as well. So it takes the
+// night's ink and ground in both modes.
+$veil_fg_color: #e7ecf0;
+$veil_bg_color: #0a0f13;
+
+$panel_bg_color: $surface-canvas;
+$panel_fg_color: $text;
+$panel_border_color: $border-strong;
+
+$card_bg_color: $surface-panel;
+$card_shadow_color: transparent;
+$card_shadow_border_color: $border-strong;
+
+$borders_color: $border-strong;
+$outer_borders_color: $border-strong;
+$osd_borders_color: $border-strong;
+$osd_outer_borders_color: $border-strong;
+
+$system_bg_color: $surface-panel;
+$system_borders_color: $border-strong;
+$system_insensitive_fg_color: mix($text, $surface-canvas, 50%);
+$system_overlay_bg_color: $surface-panel;
+
+$insensitive_fg_color: mix($text, $surface-raised, 50%);
+$insensitive_bg_color: $surface-sunken;
+$insensitive_borders_color: $border-subtle;
+$card_insensitive_fg_color: $text-subtle;
+
+$checked_bg_color: mix($text, $surface-raised, 12%);
+$checked_fg_color: $text;
+$hover_bg_color: mix($text, $surface-raised, 8%);
+$hover_fg_color: $text;
+$active_bg_color: mix($text, $surface-raised, 14%);
+$active_fg_color: $text;
+
+// Focus is ink.
+$accent_color: $text;
+$accent_borders_color: $text;
+
+$destructive_bg_color: $failed_color;
+$destructive_fg_color: $on_failed_color;
+$destructive_color: $failed_color;
+$success_bg_color: $sign-done;
+$success_fg_color: $surface-panel;
+$success_color: $sign-done;
+$warning_bg_color: $needs_plate_color;
+$warning_fg_color: $on_needs_color;
+$warning_color: $warning-text;
+$error_bg_color: $failed_color;
+$error_fg_color: $on_failed_color;
+$error_color: $failed_color;
+
+$link_color: $primary;
+$link_visited_color: $current-ink;
+
+$background_mix_factor: 8%;
+$shadow_color: transparent;
+$text_shadow_color: transparent;
+$border_opacity: 0.85;
+$focus_border_opacity: 0;
+$hc_inset_color: transparent;
+$hc_mix_color: $text;
+$hc_mix_factor: 0%;
+
+// The few palette colours the widget files name: all of them are signs.
+$red_4: $failed_color;
+$orange_3: $warning-text;
+$orange_4: $warning-text;

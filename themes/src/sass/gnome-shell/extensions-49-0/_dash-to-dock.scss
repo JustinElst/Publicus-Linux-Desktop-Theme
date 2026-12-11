@@ -1,0 +1,75 @@
+// Dash to Dock (GNOME 49 and later), in the Publicus design system.
+//
+// The dock is the dash put on the desktop, so it is drawn as the dash is: a
+// panel with a hairline, no shadow and no glass.
+//
+// The Shell reads an extension's stylesheet after the theme's and lets it
+// win whatever the selector, also over !important (checked on GNOME Shell
+// 51). So what Dash to Dock's own stylesheet sets cannot be changed from
+// here: the 24 px corners of the dock, its margins, the white tint behind a
+// hovered icon and the white separator. The rules below use the properties
+// it leaves alone to say the same things in Publicus colours.
+//
+// Nothing here blurs or glows. An earlier Catppuccin release lit a dock icon
+// on hover with a 100 px blurred inset shadow, which froze the pointer
+// (upstream issue 99). The fill below is a shadow with no blur at all, the
+// same the Shell uses for the buttons of the top bar.
+
+$dock_fg: $system_fg_color;
+
+#dashtodockContainer {
+	#dash .dash-background {
+		background-color: $system_overlay_bg_color;
+		border: 1px solid $border-strong;
+		box-shadow: none;
+	}
+
+	// Dash to Dock's separator is white at 10 %, which is nothing on paper;
+	// a shadow inside the 1 px line paints the edge colour over it
+	#dash .dash-separator {
+		box-shadow: inset 0 0 0 1px $border-strong;
+	}
+
+	// an icon answers the pointer with a flat tint; the app in front keeps it
+	.dash-item-container .overview-tile,
+	.dash-item-container .show-apps {
+		.overview-icon {
+			border-radius: $panel_radius;
+			box-shadow: none;
+		}
+
+		&:hover .overview-icon,
+		&.focused .overview-icon {
+			box-shadow: inset 0 0 0 100px transparentize($dock_fg, 0.92);
+		}
+
+		&:active .overview-icon,
+		&:checked .overview-icon {
+			box-shadow: inset 0 0 0 100px transparentize($dock_fg, 0.86);
+		}
+
+		&:focus .overview-icon {
+			box-shadow: inset 0 0 0 2px $dock_fg !important;
+		}
+	}
+
+	// running: an ink dot. The app in front is where you are: green.
+	.app-grid-running-dot,
+	.app-well-app-running-dot {
+		background-color: $dock_fg;
+	}
+
+	.focused .app-grid-running-dot,
+	.focused .app-well-app-running-dot {
+		background-color: $current_edge;
+	}
+}
+
+// the window previews of an app are a menu
+.dashtodock-app-well-preview-menu-item {
+	border-radius: $small_radius;
+}
+
+#dashtodockPreviewSeparator.popup-separator-menu-item-horizontal {
+	border-color: $border-strong;
+}
