@@ -30,7 +30,8 @@ echo "==> Assembling $appdir"
 rm -rf "$appdir"
 mkdir -p "$appdir/usr/bin" "$share/sources/morewaita" "$share/sources/papirus-icon-theme" \
 	"$share/sources/papirus-folders" "$share/licenses" \
-	"$appdir/usr/share/applications" "$appdir/usr/share/icons/hicolor/scalable/apps"
+	"$appdir/usr/share/applications" "$appdir/usr/share/metainfo" \
+	"$appdir/usr/share/icons/hicolor/scalable/apps" "$appdir/usr/share/icons/hicolor/256x256/apps"
 install -m 755 app/target/release/publicus "$appdir/usr/bin/publicus"
 ln -s usr/bin/publicus "$appdir/AppRun"
 
@@ -64,9 +65,14 @@ cp app/assets/fonts/OFL-Inter.txt app/assets/fonts/OFL-IBMPlexMono.txt "$share/l
 
 cp packaging/nl.publicus.Theme.desktop "$appdir/"
 cp packaging/nl.publicus.Theme.desktop "$appdir/usr/share/applications/"
-cp packaging/nl.publicus.Theme.svg "$appdir/"
+# appimagetool looks for the older file name.
+cp packaging/nl.publicus.Theme.metainfo.xml "$appdir/usr/share/metainfo/nl.publicus.Theme.appdata.xml"
 cp packaging/nl.publicus.Theme.svg "$appdir/usr/share/icons/hicolor/scalable/apps/"
-ln -s nl.publicus.Theme.svg "$appdir/.DirIcon"
+cp packaging/nl.publicus.Theme.png "$appdir/usr/share/icons/hicolor/256x256/apps/"
+# The icon of the AppImage itself has to be a PNG (made from the SVG with
+# `magick -background none -density 384 nl.publicus.Theme.svg -resize 256x256`).
+cp packaging/nl.publicus.Theme.png "$appdir/"
+ln -s nl.publicus.Theme.png "$appdir/.DirIcon"
 echo "    $(du -sh "$appdir" | cut -f1) in $(find "$appdir" | wc -l) files"
 
 [ "${1:-}" = "--appdir-only" ] && exit 0
@@ -84,14 +90,18 @@ fi
 
 echo "==> Packing"
 output="$dist/Publicus_Theme-$version-$arch.AppImage"
-# The update information lets AppImage updaters (Gear Lever, AppImageUpdate)
-# find newer releases; writing it needs zsyncmake.
-update=()
-if command -v zsyncmake >/dev/null; then
-	update=(-u "gh-releases-zsync|JustinElst|Publicus-Linux-Desktop-Theme|latest|Publicus_Theme-*-$arch.AppImage.zsync")
-fi
-# Packed under another name and moved into place: an AppImage that is open
-# cannot be written over, but it can be replaced.
-(cd "$dist" && ARCH="$arch" VERSION="$version" "$tool" --appimage-extract-and-run "${update[@]}" "$appdir" "$output.new")
-mv -f "$output.new" "$output"
+# The update information tells AppImage updaters (Gear Lever,
+# AppImageUpdate) where newer versions are: the releases of the GitHub
+# repository. It is written into every build. The .zsync file that goes
+# with a release is only made where zsyncmake is installed, as it is on
+# the release build.
+update=(-u "gh-releases-zsync|JustinElst|Publicus-Linux-Desktop-Theme|latest|Publicus_Theme-*-$arch.AppImage.zsync")
+# Packed in a folder of its own and moved into place: an AppImage that is
+# open cannot be written over, but it can be replaced. appimagetool makes
+# the .zsync file that goes with a release next to it.
+pack="$dist/.pack"
+rm -rf "$pack" && mkdir -p "$pack"
+(cd "$pack" && ARCH="$arch" VERSION="$version" "$tool" --appimage-extract-and-run "${update[@]}" "$appdir" "$(basename "$output")")
+mv -f "$pack"/* "$dist/"
+rmdir "$pack"
 echo "==> $output ($(du -h "$output" | cut -f1))"

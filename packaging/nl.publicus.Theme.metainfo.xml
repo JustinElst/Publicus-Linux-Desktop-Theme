@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>nl.publicus.Theme</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Publicus Theme</name>
+  <summary>Install the Publicus look on a Linux desktop</summary>
+  <description>
+    <p>
+      One program that gives a Linux desktop the Publicus look: a theme for GTK apps, GNOME Shell
+      and Cinnamon in a night and a day mode, icons with Publicus-green folders, the Inter font,
+      terminal colours and a wallpaper. It switches the desktop to them, lets Flatpak apps use the
+      theme, and keeps the theme in step with the light/dark switch.
+    </p>
+    <p>
+      Everything it changes is noted down, and Remove puts the desktop back as it was.
+    </p>
+  </description>
+  <launchable type="desktop-id">nl.publicus.Theme.desktop</launchable>
+  <developer id="nl.publicus">
+    <name>Publicus</name>
+  </developer>
+  <url type="homepage">https://github.com/JustinElst/Publicus-Linux-Desktop-Theme</url>
+  <url type="bugtracker">https://github.com/JustinElst/Publicus-Linux-Desktop-Theme/issues</url>
+  <url type="vcs-browser">https://github.com/JustinElst/Publicus-Linux-Desktop-Theme</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The window, by night</caption>
+      <image>https://raw.githubusercontent.com/JustinElst/Publicus-Linux-Desktop-Theme/main/app/docs/window-night.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The window, by day</caption>
+      <image>https://raw.githubusercontent.com/JustinElst/Publicus-Linux-Desktop-Theme/main/app/docs/window-day.png</image>
+    </screenshot>
+  </screenshots>
+  <categories>
+    <category>Settings</category>
+    <category>DesktopSettings</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+</component>
