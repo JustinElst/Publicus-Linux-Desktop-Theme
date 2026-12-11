@@ -9,3 +9,8 @@
 # packaging/make-signing-key.sh makes a key and adds its public half here.
 # To change keys, add the new one first and release once while the old key
 # still signs: apps in use then know the new key before the old one goes.
+
+# Added 2026-12-11.
+-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEASw2fZjlK4/MY9zVB0KZM7tL1J93F32nLGGfNx/IsxIs=
+-----END PUBLIC KEY-----
