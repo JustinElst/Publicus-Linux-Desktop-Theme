@@ -2282,6 +2282,7 @@ dependencies = [
  "toml",
  "toml_edit",
  "ureq",
+ "zune-jpeg",
 ]
 
 [[package]]

@@ -10,3 +10,6 @@ themes/src/main/*/*.css
 
 # Editors
 .idea/
+
+# The wallpapers at 8K, as they are rendered: the app carries smaller ones
+/app/assets/wallpaper/publicus-*.jpg

@@ -6,7 +6,7 @@
 use crate::config::Config;
 use crate::ctx::{Ctx, Level};
 use crate::install::{self, Part};
-use crate::{credits, desktop, font, remove, selfupdate, status, update};
+use crate::{credits, desktop, font, remove, selfupdate, status, update, wallpaper};
 use anyhow::Result;
 use eframe::egui::{
     self, pos2, vec2, Align, Align2, Color32, CornerRadius, FontFamily, FontId, Layout, Margin,
@@ -378,6 +378,69 @@ fn segmented(ui: &mut Ui, t: &Tokens, salt: &str, value: &mut String, keys: &[(&
     changed
 }
 
+/// The wallpapers' small pictures as textures, each scene's day and night.
+fn thumbnails(ctx: &egui::Context) -> Vec<[egui::TextureHandle; 2]> {
+    use zune_jpeg::zune_core::bytestream::ZCursor;
+    let load = |key: &str, jpeg: &[u8]| {
+        let mut decoder = zune_jpeg::JpegDecoder::new(ZCursor::new(jpeg));
+        let image = match (decoder.decode(), decoder.info()) {
+            (Ok(rgb), Some(info)) => egui::ColorImage::from_rgb([info.width as usize, info.height as usize], &rgb),
+            _ => egui::ColorImage::filled([16, 9], Color32::TRANSPARENT),
+        };
+        // Drawn much smaller in the grid than they are, so with mipmaps.
+        let smooth = egui::TextureOptions { mipmap_mode: Some(egui::TextureFilter::Linear), ..egui::TextureOptions::LINEAR };
+        ctx.load_texture(format!("wallpaper-{key}"), image, smooth)
+    };
+    wallpaper::SCENES
+        .iter()
+        .map(|scene| {
+            [load(&format!("{}-day", scene.key), scene.thumb(false)), load(&format!("{}-night", scene.key), scene.thumb(true))]
+        })
+        .collect()
+}
+
+/// The wallpapers to choose from, four to a row, as the mode shows them.
+/// The chosen one has an edge of ink (CP-02). Returns whether it changed.
+fn wallpaper_grid(ui: &mut Ui, t: &Tokens, thumbs: &[[egui::TextureHandle; 2]], dark: bool, chosen: &mut String) -> bool {
+    let (columns, gap) = (4, 8.0);
+    let width = ((ui.available_width() - gap * (columns as f32 - 1.0)) / columns as f32).floor();
+    let height = (width * 9.0 / 16.0).round();
+    let rows = wallpaper::SCENES.len().div_ceil(columns);
+    let size = vec2(columns as f32 * (width + gap) - gap, rows as f32 * (height + gap) - gap);
+    let (grid, _) = ui.allocate_exact_size(size, Sense::hover());
+    let mut changed = false;
+    for (index, (scene, thumb)) in wallpaper::SCENES.iter().zip(thumbs).enumerate() {
+        let corner = grid.min + vec2((index % columns) as f32 * (width + gap), (index / columns) as f32 * (height + gap));
+        let rect = Rect::from_min_size(corner, vec2(width, height));
+        // Pointing at one shows it large enough to see what it is.
+        let large = |ui: &mut Ui| {
+            ui.spacing_mut().item_spacing.y = 8.0;
+            ui.add(egui::Image::new(&thumb[dark as usize]).fit_to_exact_size(vec2(384.0, 216.0)).corner_radius(R_XS));
+            ui.label(inter(scene.caption(), 13.0, 19.0, 500.0).color(t.text));
+        };
+        let response = ui.interact(rect, ui.scope_id().with(("wallpaper", scene.key)), Sense::click()).on_hover_ui(large);
+        let on = *chosen == scene.key;
+        // PUBLICUS_SHOW=wallpaper shows it for the chosen one, for a picture of the window.
+        if on && std::env::var("PUBLICUS_SHOW").as_deref() == Ok("wallpaper") {
+            response.show_tooltip_ui(large);
+        }
+        response.widget_info(|| egui::WidgetInfo::selected(egui::Role::RadioButton, true, on, scene.caption()));
+        egui::Image::new(&thumb[dark as usize]).corner_radius(R_XS).paint_at(ui, rect);
+        let edge = match (on, response.hovered()) {
+            (true, _) => Stroke::new(2.0, t.text),
+            (false, true) => Stroke::new(1.0, t.text),
+            (false, false) => Stroke::new(1.0, t.border_subtle),
+        };
+        ui.painter().rect_stroke(rect, R_XS, edge, StrokeKind::Inside);
+        focus_ring(ui, &response, rect, R_XS as f32, t);
+        if response.clicked() && !on {
+            *chosen = scene.key.to_string();
+            changed = true;
+        }
+    }
+    changed
+}
+
 /// A checkbox with its label and one line of help under it (CP-05). Checked
 /// is ink (CP-02). Returns whether it changed.
 fn check_row(ui: &mut Ui, t: &Tokens, on: &mut bool, label: &str, help: &str) -> bool {
@@ -526,7 +589,7 @@ const PARTS: [(&str, &str); 5] = [
     ("Icons", "Copies the chosen icons and colours the folders green."),
     ("Desktop settings", "Sets the theme, icons, font, Firefox and terminal colours."),
     ("Flatpak apps", "Lets sandboxed apps read the theme and use it."),
-    ("Wallpaper", "A Publicus wallpaper for the night and one for the day."),
+    ("Wallpaper", "Eight scenes from Publicus, each for the night and the day."),
 ];
 
 struct App {
@@ -546,6 +609,10 @@ struct App {
     rx: Receiver<Msg>,
     show_credits: bool,
     upgrade: Upgrade,
+    /// The wallpapers' small pictures, and how high the ones are that this
+    /// computer gets.
+    thumbs: Vec<[egui::TextureHandle; 2]>,
+    wallpaper_height: u32,
     /// Developer hooks for checking the window without a person at it:
     /// PUBLICUS_SCREENSHOT=<file.png> saves the window and exits,
     /// PUBLICUS_APPEARANCE=day|night picks the mode as if chosen here,
@@ -585,6 +652,8 @@ impl App {
             });
         }
         let app = App {
+            thumbs: thumbnails(&cc.egui_ctx),
+            wallpaper_height: wallpaper::wanted_height(&cfg),
             ctx,
             cfg,
             config_path,
@@ -837,18 +906,41 @@ impl App {
         let idle = self.run != Run::Running;
         ui.add_enabled_ui(idle, |ui| {
             panel(ui, t, "Look", |ui| {
-                field_label(ui, t, "Mode");
-                let keys = [("dark", "Night"), ("light", "Day")];
-                if segmented(ui, t, "mode", &mut self.cfg.theme.variant, &keys) {
+                // Mode and icons side by side, each in half the panel.
+                let half = ((ui.available_width() - 24.0) / 2.0).floor();
+                let (mut mode, mut icons) = (false, false);
+                ui.horizontal_top(|ui| {
+                    ui.spacing_mut().item_spacing.x = 24.0;
+                    ui.allocate_ui_with_layout(vec2(half, 0.0), Layout::top_down(Align::LEFT), |ui| {
+                        ui.set_width(half);
+                        field_label(ui, t, "Mode");
+                        let keys = [("dark", "Night"), ("light", "Day")];
+                        mode = segmented(ui, t, "mode", &mut self.cfg.theme.variant, &keys);
+                    });
+                    ui.allocate_ui_with_layout(vec2(half, 0.0), Layout::top_down(Align::LEFT), |ui| {
+                        ui.set_width(half);
+                        field_label(ui, t, "Icons");
+                        let keys = [("morewaita", "MoreWaita"), ("papirus", "Papirus")];
+                        icons = segmented(ui, t, "icons", &mut self.cfg.icons.set, &keys);
+                    });
+                });
+                if mode {
                     self.preview_mode(ui.ctx());
+                }
+                if mode || icons {
                     self.setting_changed();
                 }
                 ui.add_space(24.0);
-                field_label(ui, t, "Icons");
-                let keys = [("morewaita", "MoreWaita"), ("papirus", "Papirus")];
-                if segmented(ui, t, "icons", &mut self.cfg.icons.set, &keys) {
+                field_label(ui, t, "Wallpaper");
+                let dark = self.cfg.theme.variant != "light";
+                if wallpaper_grid(ui, t, &self.thumbs, dark, &mut self.cfg.wallpaper.scene) {
                     self.setting_changed();
                 }
+                ui.add_space(8.0);
+                let size = wallpaper::size_label(self.wallpaper_height);
+                let fits = if self.cfg.wallpaper.size == "auto" { ", to fill this screen" } else { "" };
+                let says = format!("{} at {size}{fits}.", wallpaper::scene(&self.cfg.wallpaper.scene).caption());
+                ui.label(inter(says, 13.0, 19.0, 400.0).color(t.subtle));
                 ui.add_space(24.0);
                 field_label(ui, t, "Install");
                 for (index, (label, help)) in PARTS.into_iter().enumerate() {
@@ -1219,7 +1311,7 @@ pub fn run(ctx: Ctx) -> Result<()> {
             let (w, h) = size.split_once('x')?;
             Some([w.parse().ok()?, h.parse().ok()?])
         })
-        .unwrap_or([980.0, 880.0]);
+        .unwrap_or([980.0, 920.0]);
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("Publicus Theme")

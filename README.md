@@ -23,6 +23,8 @@ The window shows the version it is, and when a newer release is out it says so b
 
 The app asks GitHub once, when its window opens, what the latest release is (`PUBLICUS_NO_UPDATE_CHECK=1` switches that off); nothing is downloaded until you ask. An update is only taken over HTTPS from this repository's releases, has to match the size and SHA-256 that GitHub states for it, and is started once to say its version before it replaces anything. If any of that fails, the app you have stays as it is.
 
+The only other thing the app downloads is the wallpapers for a screen larger than 1920 × 1080, during an install. A pack is only taken over HTTPS from this repository's releases and only when its size and SHA-256 are the ones this version of the app was built with (`app/assets/wallpaper/packs.toml`); a pack holds the sixteen pictures and nothing else. Without a connection the install goes on with the pictures the app carries. `size = "1080p"` under `[wallpaper]` in the settings file keeps it from downloading at all, and `PUBLICUS_WALLPAPER_PACKS=<folder>` reads the packs from a folder instead.
+
 Releases can be signed. When the app is built with a signing key (`packaging/release-signing.pub`), it only updates to a release whose checksum file is signed with that key, and the release workflow signs every release with the secret half, kept in the repository secret `RELEASE_SIGNING_KEY`. `packaging/make-signing-key.sh` makes the key. To check a download by hand: `openssl pkeyutl -verify -pubin -inkey key.pem -rawin -in Publicus_Theme-….AppImage.sha256 -sigfile Publicus_Theme-….AppImage.sha256.sig`, with `key.pem` holding the key from that file, and then `sha256sum -c Publicus_Theme-….AppImage.sha256`. Without a signing key, what an update trusts is GitHub and this repository.
 
 Install does five things, each of which can be switched off in the window:
@@ -33,7 +35,7 @@ Install does five things, each of which can be switched off in the window:
 | Icons | Installs the icon set you chose into `~/.local/share/icons`, with every folder in the two greens of the Publicus mark. **MoreWaita** keeps GNOME's own Adwaita icons and adds MoreWaita's icons for some 1,500 more apps in the same style (as one icon theme, `Publicus`); the small one-colour icons in buttons, menus and sidebars are Publicus's own there, 490 of them drawn from Publicus icon set P, the battery, volume, network and bluetooth states in the top bar among them. **Papirus** redraws nearly every app icon in its own flat style. The set that is not chosen is removed again. |
 | Desktop settings | Selects the theme, the icons and dark or light mode (GNOME and other desktops that use `gsettings`), and the theme for GNOME Shell when the User Themes extension is on. Installs Inter and makes it the interface font, at the size the desktop had. Gives Ptyxis, GNOME's terminal, a Publicus palette, and Firefox the Publicus colours for its window and its own pages (stylesheets of your own in a Firefox profile stay; restart Firefox to see it). Starts a small user service, `publicus-follow-mode`, that keeps all of this in step with the light/dark switch. |
 | Flatpak | Lets Flatpak apps read `~/.themes` and sets `GTK_THEME` for them. An app whose own override names a theme that is gone is brought back in line. |
-| Wallpaper | Puts a wallpaper for the night and one for the day in `~/.local/share/backgrounds` and selects them. Untick it to keep your own. |
+| Wallpaper | Puts eight wallpapers in `~/.local/share/backgrounds`, scenes from the Publicus app each drawn for the night and the day, and selects the one you chose in the window. The other seven are in Settings > Appearance. The pictures fit the screen: the app carries them at 1920 × 1080, and for a larger screen it gets them at 2560 × 1440, 3840 × 2160, 5120 × 2880 or 7680 × 4320 from this repository's releases, 8 to 42 MB. Untick it to keep your own. |
 
 Apps that are open keep their old look until they are restarted.
 
@@ -61,7 +63,7 @@ The window is the default. The same actions work from a terminal, with the AppIm
 
 ## Settings
 
-[`publicus.toml`](publicus.toml) holds the defaults: the Publicus look. What you change in the window is saved to `~/.config/publicus/publicus.toml`, which takes over on that machine. Delete that file to go back. The window offers night or day, the icon set and which parts to install; the theme itself has one look and no options.
+[`publicus.toml`](publicus.toml) holds the defaults: the Publicus look. What you change in the window is saved to `~/.config/publicus/publicus.toml`, which takes over on that machine. Delete that file to go back. The window offers night or day, the icon set, the wallpaper and which parts to install; the theme itself has one look and no options.
 
 ## Work on it from a checkout
 
@@ -79,7 +81,7 @@ cd Publicus-Linux-Desktop-Theme
 | `sources/` | The icon sources as git submodules, each pinned to a commit: MoreWaita, Papirus and the `papirus-folders` script. A clone without `--recurse-submodules` leaves them empty; `./publicus` fetches them when it first needs them. |
 | `icons/` | The Publicus symbolic icons: the small one-colour icons in buttons, menus and sidebars, as SVGs in `symbolic/`. `symbolic-map.toml` says which icon of Publicus icon set P each is drawn from; states P has no icon for (battery levels, signal strengths and the like) are drawn in P's style by `draw-p-variants.py` into `p-variants/`. `make-symbolic.py` draws the symbolic icons and `check-symbolic.py` checks them in GTK 3 and GTK 4. |
 | `app/` | The app (Rust). `src/gui.rs` is the window; the other files are the install steps. |
-| `packaging/` | The AppImage build script, the desktop entry and the app icon. |
+| `packaging/` | The AppImage build script, the desktop entry and the app icon; `wallpaper-packs.sh` makes the wallpapers the app carries and the packs for larger screens. |
 | `publicus` | Builds the app when needed and runs it against this checkout. |
 | `publicus.toml` | The default settings. |
 
@@ -142,8 +144,8 @@ Publicus builds on other people's work. The theme's code and the icons are their
 | [Papirus icon theme](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme), the other icon set | Alexey Varfolomeev, Sergei Eremenko and the Papirus Development Team | GPL-3.0 |
 | [papirus-folders](https://github.com/PapirusDevelopmentTeam/papirus-folders), the script that switches Papirus's folder colour | Sergei Eremenko and the Papirus Development Team | MIT |
 | [LibSass](https://github.com/sass/libsass), built into the app to compile the theme | Hampton Catlin, Natalie Weizenbaum, Marcel Greter and contributors | MIT |
-| [Lucide](https://lucide.dev) icons, redrawn as Publicus icon set P, in the app's window | Lucide Icons and contributors | ISC |
-| [Inter](https://github.com/rsms/inter) and [IBM Plex Mono](https://github.com/IBM/plex), the app's typefaces; Inter is also installed as the desktop's interface font | The Inter Project Authors; IBM Corp. | OFL-1.1 |
+| [Lucide](https://lucide.dev) icons, redrawn as Publicus icon set P, in the app's window and on the wallpapers | Lucide Icons and contributors | ISC |
+| [Inter](https://github.com/rsms/inter) and [IBM Plex Mono](https://github.com/IBM/plex), the typefaces of the app and the wallpapers; Inter is also installed as the desktop's interface font | The Inter Project Authors; IBM Corp. | OFL-1.1 |
 | [egui](https://github.com/emilk/egui), the app's window toolkit | Emil Ernerfeldt and contributors | MIT or Apache-2.0 |
 
 The AppImage carries each licence in `usr/share/publicus/licenses/`, and `publicus credits` prints this list.

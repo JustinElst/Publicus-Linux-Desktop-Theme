@@ -38,7 +38,7 @@ use std::time::Duration;
 
 const LATEST: &str = "https://api.github.com/repos/JustinElst/Publicus-Linux-Desktop-Theme/releases/latest";
 /// Where a release's files are downloaded from, and nowhere else.
-const DOWNLOADS: &str = "https://github.com/JustinElst/Publicus-Linux-Desktop-Theme/releases/download/";
+pub const DOWNLOADS: &str = "https://github.com/JustinElst/Publicus-Linux-Desktop-Theme/releases/download/";
 /// The public keys releases are signed with: none, or PEM blocks.
 const SIGNING_KEYS: &str = include_str!("../../packaging/release-signing.pub");
 /// A release's AppImage is named `Publicus_Theme-<version>-<arch>.AppImage`.
@@ -91,7 +91,7 @@ fn is_newer(candidate: &str, than: &str) -> bool {
     }
 }
 
-fn agent(whole_call: Option<Duration>) -> ureq::Agent {
+pub fn agent(whole_call: Option<Duration>) -> ureq::Agent {
     ureq::Agent::config_builder()
         .user_agent(format!("publicus-theme/{}", crate::version()))
         .https_only(true)

@@ -65,7 +65,7 @@ theirs:
 
 /// What the app itself is drawn with.
 pub const APP_CREDITS: &str = "\
-The app's window uses:
+The app's window and the wallpapers use:
 
   Lucide icons, redrawn as Publicus icon set P
     by Lucide Icons and contributors, ISC (parts from Feather, MIT)

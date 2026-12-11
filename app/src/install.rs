@@ -15,7 +15,8 @@ pub enum Part {
     Settings,
     /// Let Flatpak apps read and use the theme
     Flatpak,
-    /// The Publicus wallpaper, one for the night and one for the day
+    /// The Publicus wallpapers: eight scenes, each for the night and the day,
+    /// at the size of the screen
     Wallpaper,
 }
 
@@ -36,7 +37,7 @@ pub fn run(ctx: &Ctx, cfg: &Config, parts: &[Part], force_icons: bool) -> Result
         desktop::apply_flatpak(ctx, cfg)?;
     }
     if parts.contains(&Part::Wallpaper) {
-        wallpaper::install(ctx)?;
+        wallpaper::install(ctx, cfg)?;
     }
     if parts.contains(&Part::Theme) && !ctx.dry_run {
         theme::remove_superseded(ctx, cfg)?;

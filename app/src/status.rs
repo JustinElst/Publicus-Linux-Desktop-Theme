@@ -2,7 +2,7 @@
 
 use crate::config::Config;
 use crate::ctx::Ctx;
-use crate::{desktop, firefox, follow, icons, util};
+use crate::{desktop, firefox, follow, icons, util, wallpaper};
 
 pub struct Line {
     pub label: &'static str,
@@ -59,6 +59,10 @@ pub fn collect(ctx: &Ctx, cfg: &Config, config_path: &std::path::Path) -> Vec<Li
             if follows { "the theme follows light and dark" } else { "not followed yet" }.into(),
             Some(follows),
         );
+    }
+    if let Some((scene, height)) = wallpaper::showing(ctx) {
+        let chosen = scene.key == cfg.wallpaper.scene;
+        add("Wallpaper", format!("{}, {}", scene.caption(), wallpaper::size_label(height)), Some(chosen));
     }
     let (profiles, themed) = firefox::state(ctx);
     if profiles > 0 {

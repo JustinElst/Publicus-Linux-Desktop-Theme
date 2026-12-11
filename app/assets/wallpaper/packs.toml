@@ -1,0 +1,31 @@
+# Written by packaging/wallpaper-packs.sh: the packs of larger wallpapers on
+# GitHub. The app takes only these files, each by its size and checksum.
+release = "wallpapers-1"
+
+[[pack]]
+name = "1440p"
+height = 1440
+file = "Publicus_Wallpapers-1440p.tar"
+bytes = 7598080
+sha256 = "9f7778e71c48d2872f5b6845db62bf50d9168ed11fdd428c65aa712b4224e291"
+
+[[pack]]
+name = "4k"
+height = 2160
+file = "Publicus_Wallpapers-4k.tar"
+bytes = 13987840
+sha256 = "579908b493284572072a451e3a2f2683e67ab913a5ae0cdce218ae603a7452a6"
+
+[[pack]]
+name = "5k"
+height = 2880
+file = "Publicus_Wallpapers-5k.tar"
+bytes = 21708800
+sha256 = "44939bb2a5723219cae5dbf22184c7ead0fcf7a580088f49720793ed2ca63907"
+
+[[pack]]
+name = "8k"
+height = 4320
+file = "Publicus_Wallpapers-8k.tar"
+bytes = 41226240
+sha256 = "5aa1383f0563251402665e50054c5173e9f1b8cd0e5dc8f9ddc4bccd996d6085"

@@ -19,6 +19,8 @@ pub struct Config {
     pub theme: Theme,
     #[serde(default)]
     pub icons: Icons,
+    #[serde(default)]
+    pub wallpaper: Wallpaper,
     pub flatpak: Flatpak,
 }
 
@@ -47,6 +49,29 @@ fn default_icon_set() -> String {
 impl Default for Icons {
     fn default() -> Self {
         Icons { set: default_icon_set() }
+    }
+}
+
+/// The scenes there are wallpapers of, in the order they are listed.
+pub const WALLPAPER_SCENES: [&str; 8] =
+    ["canvas", "run", "builder", "timeline", "portal", "agent", "answer", "search"];
+
+/// `auto` fits the pictures to the screen; the others are a size by name.
+pub const WALLPAPER_SIZES: [&str; 6] = ["auto", "1080p", "1440p", "4k", "5k", "8k"];
+
+/// Settings files of earlier versions do not have this.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct Wallpaper {
+    /// Which of the scenes the desktop shows.
+    pub scene: String,
+    /// `auto`, or the size of the pictures whatever the screen is.
+    pub size: String,
+}
+
+impl Default for Wallpaper {
+    fn default() -> Self {
+        Wallpaper { scene: WALLPAPER_SCENES[0].to_string(), size: WALLPAPER_SIZES[0].to_string() }
     }
 }
 
@@ -94,6 +119,8 @@ impl Config {
         }
         check("theme.variant", &t.variant, &VARIANTS)?;
         check("icons.set", &self.icons.set, &ICON_SETS)?;
+        check("wallpaper.scene", &self.wallpaper.scene, &WALLPAPER_SCENES)?;
+        check("wallpaper.size", &self.wallpaper.size, &WALLPAPER_SIZES)?;
         Ok(())
     }
 
@@ -110,6 +137,8 @@ impl Config {
         doc["theme"]["variant"] = toml_edit::value(&t.variant);
         doc["theme"]["link_gtk3"] = toml_edit::value(t.link_gtk3);
         doc["icons"]["set"] = toml_edit::value(&self.icons.set);
+        doc["wallpaper"]["scene"] = toml_edit::value(&self.wallpaper.scene);
+        doc["wallpaper"]["size"] = toml_edit::value(&self.wallpaper.size);
         doc["flatpak"]["filesystems"] = list(&self.flatpak.filesystems);
         doc["flatpak"]["set_gtk_theme_env"] = toml_edit::value(self.flatpak.set_gtk_theme_env);
         let path = ctx.user_config_file();
