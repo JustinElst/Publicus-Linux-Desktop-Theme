@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/JustinElst/Publicus-Linux-Desktop-Theme/compare/v1.1.0...v1.2.0) (2026-12-11)
+
+
+### Features
+
+* **theme:** use what libadwaita offers: its variables, focus by keyboard, its newer widgets ([c46678e](https://github.com/JustinElst/Publicus-Linux-Desktop-Theme/commit/c46678e05a079a04d8984ead86b396fb028e8657))
+
 ## [1.1.0](https://github.com/JustinElst/Publicus-Linux-Desktop-Theme/compare/v1.0.0...v1.1.0) (2026-12-11)
 
 
