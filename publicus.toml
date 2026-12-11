@@ -31,6 +31,6 @@ size = "auto"
 
 [flatpak]
 # Folders every Flatpak app may read, so sandboxed apps can load the theme.
+# The app adds ~/.config/gtk-4.0 and ~/.config/gtk-3.0 itself, read-only:
+# that is where libadwaita apps find the theme.
 filesystems = ["~/.themes"]
-# Make Flatpak apps use the theme through the GTK_THEME variable.
-set_gtk_theme_env = true

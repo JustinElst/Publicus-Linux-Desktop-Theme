@@ -78,7 +78,6 @@ impl Default for Wallpaper {
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct Flatpak {
     pub filesystems: Vec<String>,
-    pub set_gtk_theme_env: bool,
 }
 
 fn capitalised(word: &str) -> String {
@@ -140,7 +139,6 @@ impl Config {
         doc["wallpaper"]["scene"] = toml_edit::value(&self.wallpaper.scene);
         doc["wallpaper"]["size"] = toml_edit::value(&self.wallpaper.size);
         doc["flatpak"]["filesystems"] = list(&self.flatpak.filesystems);
-        doc["flatpak"]["set_gtk_theme_env"] = toml_edit::value(self.flatpak.set_gtk_theme_env);
         let path = ctx.user_config_file();
         std::fs::create_dir_all(path.parent().unwrap())?;
         std::fs::write(&path, doc.to_string())

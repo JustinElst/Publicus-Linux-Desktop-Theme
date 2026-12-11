@@ -100,14 +100,11 @@ pub fn collect(ctx: &Ctx, cfg: &Config, config_path: &std::path::Path) -> Vec<Li
     );
 
     if util::has("flatpak") {
-        let global = desktop::flatpak_overrides(ctx).join("global");
-        let text = std::fs::read_to_string(global).unwrap_or_default();
-        let value = text
-            .lines()
-            .find_map(|l| l.strip_prefix("GTK_THEME="))
-            .unwrap_or("no GTK_THEME override")
-            .to_string();
-        let ok = !cfg.flatpak.set_gtk_theme_env || value == theme;
+        let (value, ok) = match desktop::flatpak_state(ctx, cfg) {
+            (_, Some(held)) => (format!("held to {held} by GTK_THEME"), false),
+            (true, None) => ("can read the theme".to_string(), true),
+            (false, None) => ("cannot read the theme yet".to_string(), false),
+        };
         add("Flatpak apps", value, Some(ok));
         // An app with its own override for a theme that is gone starts
         // without any theme.

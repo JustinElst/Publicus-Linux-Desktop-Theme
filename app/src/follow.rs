@@ -7,7 +7,7 @@
 //!   changes with the switch, without a restart. GTK reads media queries
 //!   from 4.20; on an older GTK the file stays a link to one mode.
 //! - Everything named by a theme name (GTK 3 apps, GNOME Shell, the
-//!   Papirus icons, the GTK_THEME of Flatpak apps) is moved by a small
+//!   Papirus icons) is moved by a small
 //!   script that a user service keeps running. It waits for the switch and
 //!   selects the other build. It is plain `sh`, so it keeps working when
 //!   this program is gone from where it was started.
@@ -150,7 +150,6 @@ icons={icons}
 # Where the User Themes extension describes its settings: "system", a
 # folder, or "none" when the extension is not installed.
 shell={shell}
-flatpak={flatpak}
 iface=org.gnome.desktop.interface
 last=
 
@@ -184,9 +183,6 @@ apply() {{
 	system) gsettings set org.gnome.shell.extensions.user-theme name "$theme" ;;
 	*) gsettings --schemadir "$shell" set org.gnome.shell.extensions.user-theme name "$theme" ;;
 	esac
-	if [ "$flatpak" = yes ] && command -v flatpak >/dev/null 2>&1; then
-		flatpak override --user --env=GTK_THEME="$theme"
-	fi
 }}
 
 apply
@@ -201,7 +197,6 @@ exit 1
         config = quoted(&ctx.config_dir().display().to_string()),
         icons = quoted(&cfg.icons.set),
         shell = quoted(&shell),
-        flatpak = if cfg.flatpak.set_gtk_theme_env { "yes" } else { "no" },
     )
 }
 

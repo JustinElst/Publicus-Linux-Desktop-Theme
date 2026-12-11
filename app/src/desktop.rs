@@ -3,7 +3,7 @@
 use crate::config::Config;
 use crate::ctx::Ctx;
 use crate::{firefox, follow, font, state, terminal, util};
-use anyhow::Result;
+use anyhow::{Context, Result};
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -144,8 +144,25 @@ pub fn set_shell_theme(ctx: &Ctx, schemadir: Option<&std::path::Path>, theme: &s
     Ok(())
 }
 
-/// Flatpak apps are sandboxed: they need to be allowed to read the theme
-/// folder, and most only pick the theme up from the GTK_THEME variable.
+/// The GTK settings folders in ~/.config, as a Flatpak override names
+/// them. The stylesheet libadwaita apps read is in the first.
+const FLATPAK_CONFIG: [&str; 2] = ["xdg-config/gtk-4.0:ro", "xdg-config/gtk-3.0:ro"];
+
+fn listed(global: &str, dirs: &[impl AsRef<str>]) -> bool {
+    let list = global.lines().find_map(|line| line.strip_prefix("filesystems=")).unwrap_or("");
+    dirs.iter().all(|dir| list.split(';').any(|entry| entry == dir.as_ref()))
+}
+
+/// Flatpak apps are sandboxed. To look like the rest of the desktop they
+/// have to be allowed to read the theme folder, where GTK 3 apps load the
+/// theme from by its name, and the GTK settings folders in ~/.config, where
+/// the stylesheet for libadwaita apps is.
+///
+/// They are not given GTK_THEME. With that variable libadwaita leaves its
+/// own stylesheet out, so everything the theme has no rule for comes out
+/// bare (dialogs have no surface), and the app is held to one mode. A
+/// GTK_THEME for all apps is taken out, whoever set it; Remove puts back
+/// one that was not this app's.
 pub fn apply_flatpak(ctx: &Ctx, cfg: &Config) -> Result<()> {
     ctx.step("Letting Flatpak apps use the theme");
     if !util::has("flatpak") {
@@ -154,52 +171,80 @@ pub fn apply_flatpak(ctx: &Ctx, cfg: &Config) -> Result<()> {
     }
     let mut cmd = Command::new("flatpak");
     cmd.args(["override", "--user"]);
-    for dir in &cfg.flatpak.filesystems {
+    for dir in cfg.flatpak.filesystems.iter().map(String::as_str).chain(FLATPAK_CONFIG) {
         cmd.arg(format!("--filesystem={dir}"));
-    }
-    if cfg.flatpak.set_gtk_theme_env {
-        cmd.arg(format!("--env=GTK_THEME={}", cfg.active_theme()));
     }
     if ctx.dry_run {
         ctx.info(&format!("would run {}", util::show(&cmd)));
     } else {
-        let global = std::fs::read_to_string(flatpak_overrides(ctx).join("global")).unwrap_or_default();
+        let file = flatpak_overrides(ctx).join("global");
+        let global = std::fs::read_to_string(&file).unwrap_or_default();
         state::remember(ctx, FLATPAK_THEME_RECORD, override_theme(&global).unwrap_or(""))?;
-        let reads_themes = cfg.flatpak.filesystems.iter().all(|dir| global.contains(&format!("{dir};")));
-        state::remember(ctx, FLATPAK_ACCESS_RECORD, if reads_themes { "yes" } else { "no" })?;
+        let yes_no = |reads: bool| if reads { "yes" } else { "no" };
+        state::remember(ctx, FLATPAK_ACCESS_RECORD, yes_no(listed(&global, &cfg.flatpak.filesystems)))?;
+        state::remember(ctx, FLATPAK_CONFIG_RECORD, yes_no(listed(&global, &FLATPAK_CONFIG)))?;
         util::run(&mut cmd)?;
         ctx.info(&format!("applied: {}", util::show(&cmd)));
+        let global = std::fs::read_to_string(&file).unwrap_or_default();
+        if let Some(theme) = override_theme(&global) {
+            let theme = theme.to_string();
+            std::fs::write(&file, without_theme(&global)).with_context(|| format!("writing {}", file.display()))?;
+            ctx.info(&format!("took GTK_THEME={theme} out of the override: apps get the theme without it"));
+        }
     }
-    if cfg.flatpak.set_gtk_theme_env {
-        drop_stray_themes(ctx)?;
-    }
+    drop_stray_themes(ctx)?;
     Ok(())
+}
+
+/// Whether every Flatpak app may read what it needs, and the theme a
+/// GTK_THEME for all apps holds them to, if there is one.
+pub fn flatpak_state(ctx: &Ctx, cfg: &Config) -> (bool, Option<String>) {
+    let global = std::fs::read_to_string(flatpak_overrides(ctx).join("global")).unwrap_or_default();
+    let reads = listed(&global, &cfg.flatpak.filesystems) && listed(&global, &FLATPAK_CONFIG);
+    (reads, override_theme(&global).map(str::to_string))
 }
 
 pub const FLATPAK_THEME_RECORD: &str = "flatpak GTK_THEME";
 pub const FLATPAK_ACCESS_RECORD: &str = "flatpak reads the themes";
+pub const FLATPAK_CONFIG_RECORD: &str = "flatpak reads the GTK settings";
+
+/// `text` with GTK_THEME set to `theme` under [Environment].
+fn with_theme(text: &str, theme: &str) -> String {
+    let rest = without_theme(text);
+    let line = format!("GTK_THEME={theme}");
+    let mut lines: Vec<&str> = rest.lines().collect();
+    match lines.iter().position(|l| l.trim() == "[Environment]") {
+        Some(heading) => lines.insert(heading + 1, &line),
+        None => {
+            if !lines.is_empty() {
+                lines.push("");
+            }
+            lines.extend(["[Environment]", &line]);
+        }
+    }
+    lines.join("\n") + "\n"
+}
 
 /// Take the app's part out of the override for all Flatpak apps: the
-/// GTK_THEME goes back to what it was (or away), and so does the access to
-/// the theme folder when the app was the one to give it.
+/// access to the theme folder and to the GTK settings folders goes when the
+/// app was the one to give it, and a GTK_THEME that was there before the
+/// app (and is not its own, from an earlier version) comes back.
 pub fn remove_flatpak(ctx: &Ctx, cfg: &Config, before: &std::collections::BTreeMap<String, String>) -> Result<()> {
     let file = flatpak_overrides(ctx).join("global");
     let Ok(text) = std::fs::read_to_string(&file) else { return Ok(()) };
-    let ours = override_theme(&text).is_some_and(|theme| theme.starts_with(&format!("{}-", cfg.theme.name)));
+    let ours = |theme: &str| theme.starts_with(&format!("{}-", cfg.theme.name));
     let mut rest = text.clone();
-    if ours {
-        rest = match before.get(FLATPAK_THEME_RECORD).filter(|was| !was.is_empty() && theme_exists(ctx, was)) {
-            Some(was) => text
-                .lines()
-                .map(|l| if l.starts_with("GTK_THEME=") { format!("GTK_THEME={was}") } else { l.to_string() })
-                .collect::<Vec<_>>()
-                .join("\n")
-                + "\n",
+    if override_theme(&text).is_none_or(ours) {
+        rest = match before.get(FLATPAK_THEME_RECORD).filter(|was| !was.is_empty() && !ours(was) && theme_exists(ctx, was)) {
+            Some(was) => with_theme(&text, was),
             None => without_theme(&text),
         };
     }
     if before.get(FLATPAK_ACCESS_RECORD).map(String::as_str) == Some("no") {
         rest = without_access(&rest, &cfg.flatpak.filesystems);
+    }
+    if before.get(FLATPAK_CONFIG_RECORD).map(String::as_str) == Some("no") {
+        rest = without_access(&rest, &FLATPAK_CONFIG.map(String::from));
     }
     if rest == text {
         return Ok(());
@@ -359,6 +404,12 @@ mod tests {
         );
         let only = "[Context]\nfilesystems=~/.themes;\n\n[Environment]\nFOO=bar\n";
         assert_eq!(without_access(only, &["~/.themes".to_string()]), "[Environment]\nFOO=bar\n");
+        let config = "[Context]\nfilesystems=~/.themes;xdg-config/gtk-4.0:ro;xdg-config/gtk-3.0:ro;/tmp;\n";
+        assert!(listed(config, &FLATPAK_CONFIG) && listed(config, &["~/.themes"]) && !listed(config, &["~/.icons"]));
+        assert_eq!(without_access(config, &FLATPAK_CONFIG.map(String::from)), "[Context]\nfilesystems=~/.themes;/tmp;\n");
+        assert_eq!(with_theme("[Context]\nfilesystems=/tmp;\n", "Mine"), "[Context]\nfilesystems=/tmp;\n\n[Environment]\nGTK_THEME=Mine\n");
+        assert_eq!(with_theme("[Environment]\nGTK_THEME=Old\nFOO=bar\n", "Mine"), "[Environment]\nGTK_THEME=Mine\nFOO=bar\n");
+        assert_eq!(with_theme("", "Mine"), "[Environment]\nGTK_THEME=Mine\n");
         let more = "[Environment]\nGTK_THEME=Old\nFOO=bar\n";
         assert_eq!(without_theme(more), "[Environment]\nFOO=bar\n");
         assert_eq!(without_theme("[Environment]\nGTK_THEME=Old\n"), "");
