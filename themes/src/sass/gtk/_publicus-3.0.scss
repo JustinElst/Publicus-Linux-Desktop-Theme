@@ -1,6 +1,188 @@
-// Publicus on GTK 3: see _publicus-components.scss.
+// Publicus on GTK 3. What GTK 3 and GTK 4 share is in
+// _publicus-components.scss; what follows the include is for GTK 3 alone,
+// and says the same as _publicus-4.0.scss does for GTK 4.
 @import 'publicus-components';
 
 @if $colorscheme == 'publicus' {
 	@include publicus-components(3);
+
+	// --- Windows ------------------------------------------------------------
+	// A window is round at all four corners, as in GTK 4. GTK 3 reads the
+	// shape of a window off its decoration: where the decoration is square,
+	// GTK tells the compositor that the corner is filled. The base theme
+	// squared the decoration at the bottom and rounded the window's own
+	// background there, so nothing drew the pixels in between and they showed
+	// whatever the buffer held: white specks in a night window.
+	decoration {
+		border-radius: $window-radius;
+	}
+
+	// Against an edge of the screen a window is square, and so is what it
+	// draws: the decoration is squared by the base theme.
+	.background.csd,
+	messagedialog.background.csd {
+		&.maximized,
+		&.fullscreen,
+		&.tiled,
+		&.tiled-top,
+		&.tiled-right,
+		&.tiled-bottom,
+		&.tiled-left {
+			border-radius: 0;
+		}
+	}
+
+	// The base theme rounds a message dialog's decoration whatever its state.
+	messagedialog.background.csd {
+		&.maximized,
+		&.fullscreen,
+		&.tiled,
+		&.tiled-top,
+		&.tiled-right,
+		&.tiled-bottom,
+		&.tiled-left {
+			decoration {
+				border-radius: 0;
+			}
+		}
+	}
+
+	// GTK 3 does not cut what lies in a window to the window's corners. A
+	// stack sidebar fills its own list down to the corner, so it takes the
+	// corner's radius.
+	.csd stacksidebar.sidebar list {
+		border-bottom-left-radius: $window-radius;
+	}
+
+	.csd stacksidebar.sidebar:dir(rtl) list {
+		border-bottom-left-radius: 0;
+		border-bottom-right-radius: $window-radius;
+	}
+
+	.csd.maximized stacksidebar.sidebar list,
+	.csd.fullscreen stacksidebar.sidebar list,
+	.csd.tiled stacksidebar.sidebar list,
+	.csd.tiled-top stacksidebar.sidebar list,
+	.csd.tiled-right stacksidebar.sidebar list,
+	.csd.tiled-bottom stacksidebar.sidebar list,
+	.csd.tiled-left stacksidebar.sidebar list {
+		border-radius: 0;
+	}
+
+	// --- Window buttons -----------------------------------------------------
+	// Minimise, maximise and close, as in GTK 4: a circle of 18 with the
+	// drawing in the title bar's quiet ink, 24 from one to the next. GTK 3
+	// draws the circle on the button itself, not on the drawing inside it as
+	// GTK 4 does. Keep it there: apps that draw their own title bar from this
+	// theme (Chromium, Electron) know the button and not what is in it.
+	button.titlebutton:not(.suggested-action):not(.destructive-action) {
+		min-height: 18px;
+		min-width: 18px;
+		margin: 0;
+		padding: 0;
+
+		&.minimize,
+		&.maximize,
+		&.close {
+			background-color: gtkalpha(currentColor, 0.1);
+			box-shadow: none;
+			color: $titlebar-text-secondary;
+
+			&:hover {
+				background-color: gtkalpha(currentColor, 0.15);
+				box-shadow: none;
+				color: $titlebar-text;
+			}
+
+			&:active {
+				background-color: gtkalpha(currentColor, 0.2);
+				box-shadow: none;
+				color: $titlebar-text;
+			}
+
+			&:backdrop {
+				background-color: $base;
+				color: transparent;
+
+				&:hover {
+					background-color: $titlebar-track;
+					color: $titlebar-text;
+				}
+			}
+		}
+	}
+
+	// The box the window buttons lie in: 12 from the edge of the window with
+	// the header bar's own 6, as in GTK 4.
+	headerbar > box.left,
+	headerbar > box.right {
+		padding: 0 $space-size;
+	}
+
+	// --- Popovers -----------------------------------------------------------
+	// GTK 3 draws a popover inside its window and leaves 12 px round it; a
+	// shadow that reaches further is cut off square. It takes the short
+	// shadow a GTK 3 menu has. The hairline is a border here, which GTK 3
+	// draws round the arrow as well; a shadow it draws round the box alone.
+	popover.background,
+	.csd popover.background {
+		border: 1px solid $border-strong;
+		box-shadow: $shadow-z4;
+	}
+
+	// --- Focus --------------------------------------------------------------
+	// A 2 px ink ring. GTK 3 draws an outline only while the keyboard is in
+	// use, so the pointer does not bring it up. Buttons and fields take the
+	// ring from _publicus-drawing.scss; these had none.
+	//
+	// GTK 3 can ring a check or a radio only round the box and its label.
+	checkbutton:focus,
+	radiobutton:focus {
+		@include publicus-focus-ring;
+	}
+
+	// GTK 3 draws a switch's outline on its handle and nowhere else. Round
+	// the handle an ink ring is lost on the ink of a switch that is on, so
+	// it goes inside the handle, which is paper in both positions.
+	switch:focus slider {
+		@include publicus-focus-ring(-4px);
+		-gtk-outline-radius: $circular-radius;
+	}
+
+	// GTK 3 draws no outline on the handle, only on the track: the ring
+	// stands off the track far enough to go round the handle too.
+	scale:focus trough {
+		@include publicus-focus-ring(8px);
+		-gtk-outline-radius: $circular-radius;
+	}
+
+	// The bars of the colour editor have no handle to go round.
+	scale.color:focus trough {
+		outline-offset: 2px;
+		-gtk-outline-radius: $menu-radius;
+	}
+
+	// What fills its place takes the ring inside, where nothing can clip it.
+	row:focus {
+		@include publicus-focus-ring(-2px);
+		-gtk-outline-radius: 0;
+	}
+
+	stacksidebar.sidebar row:focus,
+	list.navigation-sidebar > row:focus {
+		-gtk-outline-radius: $corner-radius;
+	}
+
+	// The first and last row of a panel are round where the panel is.
+	list.boxed-list > row:first-child:focus,
+	list.content > row:first-child:focus {
+		-gtk-outline-top-left-radius: 6px;
+		-gtk-outline-top-right-radius: 6px;
+	}
+
+	list.boxed-list > row:last-child:focus,
+	list.content > row:last-child:focus {
+		-gtk-outline-bottom-left-radius: 6px;
+		-gtk-outline-bottom-right-radius: 6px;
+	}
 }

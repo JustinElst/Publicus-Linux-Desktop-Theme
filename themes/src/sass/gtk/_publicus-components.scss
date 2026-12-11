@@ -298,6 +298,14 @@ $shadow-2: 0 12px 32px -8px if($variant == 'light', rgba(#14202b, 0.22), rgba(#0
 	stacksidebar.sidebar row:selected {
 		background-color: $current-tint;
 		color: $current-ink;
+
+		// GTK 3 colours the name and the icon of the row apart from the row.
+		@if $gtk == 3 {
+			label,
+			image {
+				color: $current-ink;
+			}
+		}
 	}
 
 	// A picked day is a chosen thing.
