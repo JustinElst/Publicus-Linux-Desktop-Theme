@@ -1,37 +1,5 @@
 // generic drawing of more complex things
 
-//
-// Ripple keyframes
-//
-
-@keyframes ripple {
-	to {
-		background-size: 1000% 1000%;
-	}
-}
-
-@keyframes ripple-on-slider {
-	to {
-		background-size:
-			auto,
-			1000% 1000%;
-	}
-}
-
-@keyframes ripple-on-headerbar {
-	from {
-		background-image: radial-gradient(circle, $primary 0%, transparent 0%);
-	}
-
-	to {
-		background-image: radial-gradient(
-			circle,
-			$primary 100%,
-			transparent 100%
-		);
-	}
-}
-
 @import 'publicus-drawing';
 
 @mixin entry($t, $fc: $primary) {
@@ -103,7 +71,7 @@
 
 @mixin button($t) {
 	// Publicus draws its own: see _publicus-drawing.scss.
-	@if $colorscheme == 'publicus' { @include publicus-button($t); } @else {
+	@if $colorscheme == 'publicus' { @include publicus-button($t, true); } @else {
 	//
 	// button
 	//

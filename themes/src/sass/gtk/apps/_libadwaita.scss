@@ -589,34 +589,8 @@ preferencesgroup > box {
 		}
 	}
 
-	box > list.boxed-list-separate {
-		background-color: transparent;
-		border-radius: $corner-radius;
-		border: 1px solid $border;
-
-		& row {
-			color: $text-secondary;
-			background-color: if($variant == 'light', $base, $fill);
-			border-radius: $corner-radius $corner-radius 0 0;
-			margin-top: 0px;
-			margin-bottom: 0px;
-
-			&:first-child {
-				border-radius: $corner-radius $corner-radius 0 0;
-				box-shadow: 0 1px $border;
-			}
-
-			&:last-child {
-				border-radius: 0 0 $corner-radius $corner-radius;
-			}
-
-			&:hover,
-			&:focus {
-				color: $text;
-				background-color: $overlay-active;
-			}
-		}
-	}
+	// Separate boxed lists (list.boxed-list-separate) are drawn in
+	// _publicus-4.0.scss: each row a panel of its own.
 }
 
 // AdwAboutWindow

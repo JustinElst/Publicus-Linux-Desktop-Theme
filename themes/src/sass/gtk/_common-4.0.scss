@@ -402,22 +402,18 @@ entry {
 		{
 			&.#{$e_type} {
 				@include entry(normal, $e_color);
-				outline: none;
 
 				&:focus-within {
 					@include entry(checked, $e_color);
-					outline: none;
 				}
 
 				&:drop(active),
 				&:hover:not(:focus-within) {
 					@include entry(hover, $e_color);
-					outline: none;
 				}
 
 				&:disabled {
 					@include entry(disabled, $e_color);
-					outline: none;
 				}
 
 				> text {
@@ -534,20 +530,20 @@ editablelabel > stack > text {
 /***********
  * Buttons *
  ***********/
-// stuff for .needs-attention
+// stuff for .needs-attention: a dot in the "needs you" yellow
 @keyframes needs-attention {
 	from {
 		background-image: radial-gradient(
 			farthest-side,
-			$primary 0%,
-			transparentize($primary, 1) 0%
+			$warning 0%,
+			transparentize($warning, 1) 0%
 		);
 	}
 	to {
 		background-image: radial-gradient(
 			farthest-side,
-			$primary 95%,
-			transparentize($primary, 1)
+			$warning 95%,
+			transparentize($warning, 1)
 		);
 	}
 }
@@ -572,7 +568,8 @@ editablelabel > stack > text {
 %button-basic {
 	@include button(normal);
 
-	&:focus {
+	// The ring is for the keyboard only.
+	&:focus:focus-visible {
 		@include button(focus);
 	}
 
@@ -606,7 +603,7 @@ editablelabel > stack > text {
 %button-flat-simple {
 	@include button(flat-normal);
 
-	&:focus:not(:hover):not(:active) {
+	&:focus:focus-visible {
 		@include button(flat-focus);
 	}
 
@@ -626,7 +623,7 @@ editablelabel > stack > text {
 %button-flat {
 	@include button(flat-normal);
 
-	&:focus:not(:hover):not(:active) {
+	&:focus:focus-visible {
 		@include button(flat-focus);
 	}
 
@@ -654,10 +651,6 @@ editablelabel > stack > text {
 
 %opaque_button {
 	box-shadow: none;
-
-	.osd &:focus:focus-visible {
-		outline-color: rgba($white, 0.15);
-	}
 
 	&:hover {
 		background-image: image(gtkalpha(currentColor, 0.1));
@@ -843,10 +836,9 @@ button {
 		}
 	}
 
-	.linked:not(.vertical) > &:focus,
-	.linked.vertical > &:focus {
-		box-shadow: none;
-		outline: none;
+	.linked:not(.vertical) > &:focus:focus-visible,
+	.linked.vertical > &:focus:focus-visible {
+		@include publicus-focus-ring(-2px);
 	}
 
 	.linked:not(.vertical) > &,
@@ -866,9 +858,8 @@ button {
 			background-color: $overlay-normal;
 		}
 
-		&:focus {
-			box-shadow: none;
-			outline: none;
+		&:focus:focus-visible {
+			@include publicus-focus-ring(-2px);
 		}
 	}
 
@@ -893,10 +884,6 @@ button {
 
 		&.remove-button {
 			padding: 0;
-		}
-
-		&:focus {
-			outline-color: transparent;
 		}
 
 		&:hover {
@@ -948,10 +935,6 @@ button {
 					0 3px 3px -3px rgba(black, 0.15),
 					0 2px 3px -1px rgba(black, 0.12),
 					0 2px 5px 0 rgba(black, 0.06);
-			}
-
-			&:focus {
-				box-shadow: 0 0 0 2px rgba($b_color, 0.35);
 			}
 
 			&.flat {
@@ -1689,12 +1672,15 @@ searchbar > revealer > box {
 	color: $titlebar-text-secondary;
 	border: none;
 
+	// Not :focus: the keyboard is shown by the ring, and a button that was
+	// clicked keeps the focus without looking chosen. No fill here: what a
+	// header bar button looks like when touched or chosen is said in
+	// _publicus-components.scss, and the accent this used to lay under it
+	// only lost to that by coming first in the file.
 	&:hover,
-	&:focus:not(:hover):not(:active),
 	&:active,
 	&:checked {
 		color: on($titlebar-indicator);
-		background-color: $primary;
 	}
 
 	&:disabled {
@@ -2846,13 +2832,6 @@ notebook {
 	}
 }
 
-$tab_needs_attention_gradient: radial-gradient(
-	ellipse at bottom,
-	transparentize(white, 0.2),
-	gtkalpha($primary, 0.4) 10%,
-	gtkalpha($primary, 0) 30%
-);
-
 @mixin undershoot-gradient($dir, $color) {
 	background: linear-gradient(
 		to #{$dir},
@@ -2861,37 +2840,11 @@ $tab_needs_attention_gradient: radial-gradient(
 	);
 }
 
+// A tab out of sight that needs you: a yellow bar at that end of the tab
+// bar. No glow: colour is a sign, and yellow is the one for "needs you".
 @mixin need-attention-gradient($dir) {
-	background: linear-gradient(
-		to #{$dir},
-		gtkalpha($primary, 0.5),
-		gtkalpha($primary, 0.3) 1px,
-		gtkalpha($primary, 0) 20px
-	);
-}
-
-$tab_needs_attention_gradient: radial-gradient(
-	ellipse at bottom,
-	transparentize(white, 0.2),
-	gtkalpha($primary, 0.4) 10%,
-	gtkalpha($primary, 0) 30%
-);
-
-@mixin undershoot-gradient($dir, $color) {
-	background: linear-gradient(
-		to #{$dir},
-		$color,
-		transparentize(black, 1) 20px
-	);
-}
-
-@mixin need-attention-gradient($dir) {
-	background: linear-gradient(
-		to #{$dir},
-		gtkalpha($primary, 0.5),
-		gtkalpha($primary, 0.3) 1px,
-		gtkalpha($primary, 0) 20px
-	);
+	background: none;
+	box-shadow: inset if($dir == 'right', 2px, -2px) 0 $warning;
 }
 
 %tabbar_tab {
@@ -3000,14 +2953,9 @@ tabbar {
 		// the tabs stood twice as far from the header as from the page.
 		margin: 0 2px $space-size;
 
+		// A tab that needs you: a yellow bar under it. No glow.
 		&.needs-attention {
-			background-image: $tab_needs_attention_gradient;
-
-			&:hover {
-				background-image:
-					image(gtkalpha(currentColor, 0.03)),
-					$tab_needs_attention_gradient;
-			}
+			box-shadow: inset 0 -2px $warning;
 		}
 	}
 
@@ -3091,10 +3039,6 @@ dnd tab {
 	min-height: $small-size;
 	background-color: $titlebar;
 	color: $titlebar-text;
-
-	&.needs-attention {
-		background-image: $tab_needs_attention_gradient;
-	}
 
 	box-shadow:
 		0 1px 5px 1px transparentize(black, 0.91),
@@ -3417,7 +3361,6 @@ switch {
 
 checkbutton,
 radiobutton {
-	outline: none;
 	border-spacing: $space-size / 2;
 }
 
@@ -4229,26 +4172,15 @@ row {
 		&.activatable {
 		transition:
 			$transition,
-			background-size $ripple-fade-out-duration $ease-out,
-			background-image $ripple-fade-out-opacity-duration $ease-out,
 			font-weight 0;
-		outline: none;
 		box-shadow: none;
 		background-color: transparent;
-		background-image: radial-gradient(
-			circle,
-			transparent 10%,
-			transparent 0%
-		);
-		background-repeat: no-repeat;
-		background-position: center;
-		background-size: 1000% 1000%;
+		background-image: none;
 
 		&:focus {
 			color: $text;
 			background-color: transparent;
 			box-shadow: none;
-			outline: none;
 		}
 
 		&:hover,
@@ -4258,20 +4190,9 @@ row {
 			box-shadow: none;
 		}
 
+		// Pressed is a step darker than hover; the Colloid ripple is gone.
 		&:active {
-			transition:
-				$transition,
-				background-size 0ms,
-				background-image 0ms,
-				font-weight 0ms;
-			animation: ripple $ripple-fade-in-duration $ease-out forwards;
-			background-image: radial-gradient(
-				circle,
-				$overlay-normal 10%,
-				transparent 0%
-			);
-			background-size: 0% 0%;
-			background-color: $overlay-normal;
+			background-color: $overlay-active;
 			color: $text;
 			box-shadow: none;
 		}
@@ -4309,7 +4230,6 @@ row {
 
 		&:focus,
 		&:focus-visible:focus-within {
-			outline: none;
 			background-color: $overlay-focus;
 
 			&:hover {
@@ -4725,12 +4645,10 @@ treeexpander {
 
 columnview {
 	row:not(:selected) cell editablelabel {
-		&:not(.editing):focus-within {
-			outline: 2px solid $overlay-selected;
-		}
-
+		// The cell that has the keyboard, and the one being typed in: the ink ring.
+		&:not(.editing):focus-within,
 		&.editing:focus-within {
-			outline: 2px solid $primary;
+			outline: 2px solid $text;
 		}
 
 		&.editing text selection {
@@ -5119,8 +5037,7 @@ separator.sidebar {
 		margin: 0;
 		border-radius: $modal-radius;
 
-		&:hover,
-		&:focus-visible:focus-within {
+		&:hover {
 			background-color: $overlay-hover;
 			color: $primary;
 		}
@@ -5144,7 +5061,6 @@ separator.sidebar {
 			}
 
 			&:focus-visible:focus-within {
-				outline: none;
 				background-color: $overlay-focus;
 
 				&:hover {

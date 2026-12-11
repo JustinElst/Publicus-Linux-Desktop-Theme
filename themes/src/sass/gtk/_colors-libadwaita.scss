@@ -118,9 +118,11 @@ $dark_5: #000000;
 @define-color success_fg_color #{on($success)};
 @define-color success_color #{$success};
 
+// The plate is yellow; as text the colour is the darker needs-you ink, which
+// can be read on paper (the plate yellow has 1.4:1 there).
 @define-color warning_bg_color #{$warning};
 @define-color warning_fg_color #{on($warning)};
-@define-color warning_color #{$warning};
+@define-color warning_color #{$warning-text};
 
 @define-color error_bg_color #{$error};
 @define-color error_fg_color #{on($error)};
@@ -140,20 +142,61 @@ $dark_5: #000000;
 @define-color headerbar_border_color #{$border};
 @define-color headerbar_backdrop_color #{$titlebar-backdrop};
 @define-color headerbar_shade_color #{$border};
+@define-color headerbar_darker_shade_color #{$border};
+
+// Sidebars lie on the page, as the window does, and stand off by a hairline.
+@define-color sidebar_bg_color #{$background};
+@define-color sidebar_fg_color #{$text};
+@define-color sidebar_backdrop_color #{$background};
+@define-color sidebar_shade_color #{$border};
+@define-color sidebar_border_color #{$border-subtle};
+
+@define-color secondary_sidebar_bg_color #{$background};
+@define-color secondary_sidebar_fg_color #{$text};
+@define-color secondary_sidebar_backdrop_color #{$background};
+@define-color secondary_sidebar_shade_color #{$border};
+@define-color secondary_sidebar_border_color #{$border-subtle};
 
 // Cards, boxed lists
 @define-color card_bg_color #{$base};
 @define-color card_fg_color #{$text};
 @define-color card_shade_color #{$border};
 
-// Dialogs
-@define-color dialog_bg_color #{$base-alt};
+// Dialogs: a modal is a panel.
+@define-color dialog_bg_color #{$surface-panel};
 @define-color dialog_fg_color #{$text};
 
 // Popovers
 @define-color popover_bg_color #{$popover};
 @define-color popover_fg_color #{$text};
+@define-color popover_shade_color #{$border};
+
+// Tab thumbnails in the tab overview
+@define-color thumbnail_bg_color #{$surface-raised};
+@define-color thumbnail_fg_color #{$text};
 
 // Miscellaneous
-@define-color shade_color #{$border};
+// The shade is what darkens: libadwaita doubles it for the scrim behind a
+// dialog, so it is half the design system's scrim (ink 42 % by day, black
+// 62 % at night: $publicus-scrim). The hairlines above are colours of their own.
+@define-color shade_color #{rgba($publicus-scrim, alpha($publicus-scrim) / 2)};
 @define-color scrollbar_outline_color #{$border};
+
+// libadwaita's variables. Most take the named colours above; these have no
+// named colour, or are worked out by libadwaita from another one.
+:root {
+	// Colour as text is the sign itself, not a shade worked out from the fill.
+	--accent-color: @accent_color;
+	--destructive-color: @destructive_color;
+	--success-color: @success_color;
+	--warning-color: @warning_color;
+	--error-color: @error_color;
+
+	// Chosen is ink.
+	--active-toggle-bg-color: #{$text};
+	--active-toggle-fg-color: #{$surface-panel};
+
+	// The tab overview lies below the page.
+	--overview-bg-color: #{$surface-sunken};
+	--overview-fg-color: #{$text};
+}

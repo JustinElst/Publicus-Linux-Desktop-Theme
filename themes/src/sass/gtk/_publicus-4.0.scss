@@ -1,6 +1,487 @@
-// Publicus on GTK 4: see _publicus-components.scss.
+// Publicus on GTK 4. What GTK 3 and GTK 4 share is in
+// _publicus-components.scss; what follows the include is for GTK 4 alone.
+//
+// A libadwaita app has this theme on top of libadwaita's own stylesheet, so
+// the rules below only say where Publicus differs from it: focus, the on/off
+// shapes of a switch, and the widgets libadwaita has gained since 1.5.
 @import 'publicus-components';
 
 @if $colorscheme == 'publicus' {
 	@include publicus-components(4);
+
+	// Modals float on shadow 3.
+	$shadow-3: 0 24px 64px -16px if($variant == 'light', rgba(#14202b, 0.32), rgba(#000000, 0.7));
+
+	// --- Window buttons -----------------------------------------------------
+	// Minimise, maximise and close. Only the round drawing answers to the
+	// pointer; the button round it is 18 by 34 and must never show. The
+	// header bar's own button rules (hover, pressed, chosen: in
+	// _publicus-components.scss) would fill it, so this says so for every
+	// state, and outdoes them by what it names, not by where it stands.
+	windowcontrols > button:not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque) {
+		&,
+		&:hover,
+		&:active,
+		&:checked,
+		&:focus,
+		&:backdrop,
+		&:disabled {
+			background: none;
+			box-shadow: none;
+			outline: 0 solid transparent;
+		}
+
+		// A window button is never "chosen"; were it ever, its drawing must
+		// not take the paper colour a chosen header bar button has, for there
+		// is no ink under it.
+		&:checked,
+		&:checked:hover {
+			color: $text;
+		}
+
+		// The keyboard: the ink ring goes round the circle, not round the box.
+		&:focus:focus-visible > image {
+			@include publicus-focus-ring;
+		}
+	}
+
+	// --- Switches -----------------------------------------------------------
+	// The on and off shapes (Accessibility, "On/Off Shapes"). GTK shows them
+	// only when asked; the base theme hid them for good. They are drawn in
+	// the slider's colour, on the ink of an on switch and the grey of an off one.
+	switch {
+		color: $surface-panel;
+
+		> image {
+			color: $surface-panel;
+			-gtk-icon-size: 12px;
+			margin: 0 3px;
+		}
+	}
+
+	// --- Focus --------------------------------------------------------------
+	// A 2 px ink ring with a 2 px gap, for the keyboard only (:focus-visible).
+	// libadwaita draws its ring in the accent at half strength. Every ring it
+	// draws takes the ink here, so no two rings differ.
+	*:focus:focus-visible {
+		outline-color: $text;
+	}
+
+	// libadwaita rings that are drawn on a child of what has the keyboard, or
+	// that do not wait for :focus-visible.
+	notebook:focus:focus-visible > header > tabs > tab:checked,
+	tabbar tabbox > tabboxchild:focus-within:focus-visible,
+	tabgrid > tabgridchild:focus:focus-visible .card {
+		outline-color: $text;
+	}
+
+	// What stands alone takes the ring with its gap.
+	switch:focus:focus-visible,
+	link:focus:focus-visible,
+	.card:focus:focus-visible,
+	dropdown > button:focus:focus-visible,
+	combobox > button:focus:focus-visible,
+	expander-widget:focus:focus-visible > box > title,
+	scale:focus:focus-visible > trough > slider,
+	checkbutton:focus:focus-visible > check,
+	checkbutton:focus:focus-visible > radio,
+	preferencesgroup > box button.accent-button:focus:focus-visible,
+	preferencesgroup > box button.background-preview-button.toggle:focus:focus-visible,
+	.style-variant button.toggle:focus:focus-visible > stylevariantpreview > .wallpaper {
+		@include publicus-focus-ring;
+	}
+
+	// A check or radio is ringed round its box, as in the design system, not
+	// round the label as well.
+	checkbutton:focus:focus-visible {
+		outline-color: transparent;
+	}
+
+	// A field: its edge turns to ink and it takes the ring, as in the design
+	// system. In a row of joined fields the ring goes inside, where the next
+	// field cannot cover it.
+	entry:focus-within,
+	spinbutton:focus-within {
+		box-shadow: inset 0 0 0 1px $text;
+		@include publicus-focus-ring;
+	}
+
+	.linked > entry:focus-within,
+	.linked > spinbutton:focus-within {
+		outline-offset: -2px;
+	}
+
+	// What fills its place takes the ring inside, where nothing can clip it:
+	// rows, and what lies in a bar.
+	row:focus:focus-visible,
+	row.entry.focused,
+	row.spin.focused,
+	headerbar dropdown > button:focus:focus-visible,
+	.toolbar dropdown > button:focus:focus-visible,
+	actionbar dropdown > button:focus:focus-visible,
+	searchbar dropdown > button:focus:focus-visible,
+	windowhandle box.toolbar menubutton button.toggle:focus:focus-visible {
+		@include publicus-focus-ring(-2px);
+	}
+
+	// A field in a row has no ring of its own: the row has it.
+	row.entry entry:focus-within,
+	row.spin spinbutton:focus-within {
+		box-shadow: none;
+		outline: 0 solid transparent;
+	}
+
+	// On ink an ink ring cannot be seen: there it is a ring of paper, inside.
+	.linked > button:checked:focus:focus-visible,
+	calendar:focus:focus-visible > grid > label:focus:selected {
+		outline: 2px solid $on-ink;
+		outline-offset: -4px;
+	}
+
+	// The day the keyboard is on, in a calendar that has the keyboard.
+	calendar > grid > label:focus {
+		outline: 0 solid transparent;
+	}
+
+	calendar:focus:focus-visible > grid > label:focus {
+		@include publicus-focus-ring(-2px);
+	}
+
+	// A button drawn over a picture or a film has a dark plate by day too,
+	// and anything may lie behind it: its ring is white with ink inside it,
+	// so one of the two always shows.
+	button.osd:focus:focus-visible {
+		outline: 2px solid $white;
+		outline-offset: 2px;
+		box-shadow: 0 0 0 2px $black;
+	}
+
+	// --- Dialogs ------------------------------------------------------------
+	// A modal is a panel with a hairline and shadow 3, over the scrim.
+	floating-sheet > dimming,
+	bottom-sheet > dimming {
+		background-color: $publicus-scrim;
+	}
+
+	floating-sheet > sheet {
+		border-radius: $modal-radius;
+		box-shadow: 0 0 0 1px $border-subtle, $shadow-3;
+		outline: 0 solid transparent;
+	}
+
+	dialog-host > dialog.alert sheet {
+		border-radius: $modal-radius;
+		background-color: $surface-panel;
+		color: $text;
+	}
+
+	dialog-host > dialog.alert sheet .body-scrolled-window > viewport,
+	window.dialog-window.alert .body-scrolled-window > viewport {
+		border-top-left-radius: $modal-radius;
+		border-top-right-radius: $modal-radius;
+	}
+
+	// A sheet that rises from the bottom edge keeps its two top corners.
+	bottom-sheet > sheet {
+		box-shadow: 0 0 0 1px $border-subtle, $shadow-3;
+
+		&,
+		> outline,
+		> stack > widget,
+		> stack > button,
+		> stack > button > widget {
+			border-top-left-radius: $modal-radius;
+			border-top-right-radius: $modal-radius;
+		}
+
+		> outline {
+			box-shadow: none;
+		}
+
+		&.bottom-bar {
+			box-shadow: 0 0 0 1px $border-subtle, $shadow-2;
+
+			&.hidden {
+				box-shadow: none;
+			}
+		}
+
+		&.bottom-bar.flush-left {
+			&,
+			> outline,
+			> stack > widget,
+			> stack > button,
+			> stack > button > widget {
+				border-top-left-radius: 0;
+			}
+		}
+
+		&.bottom-bar.flush-right {
+			&,
+			> outline,
+			> stack > widget,
+			> stack > button,
+			> stack > button > widget {
+				border-top-right-radius: 0;
+			}
+		}
+	}
+
+	// What slides over a page darkens it; the base theme laid ink over it,
+	// which makes a night page lighter.
+	flap > dimming,
+	leaflet > dimming,
+	navigation-view > dimming,
+	overlay-split-view > dimming {
+		background-color: #{"@shade_color"};
+	}
+
+	// --- Toggle groups ------------------------------------------------------
+	// A segmented control: a panel with a control edge whose key that is on is
+	// ink. libadwaita's is a grey pill with a raised white key.
+	toggle-group {
+		background-color: $surface-panel;
+		border-radius: $corner-radius;
+		box-shadow: inset 0 0 0 1px $border-control;
+		color: $text;
+
+		&:disabled {
+			background-color: $surface-sunken;
+			box-shadow: inset 0 0 0 1px $border-subtle;
+		}
+
+		> toggle {
+			border-radius: $corner-radius - 3px;
+			font-weight: 500;
+
+			&:hover {
+				background-color: $publicus-hover;
+			}
+
+			&:active,
+			&.keyboard-activating {
+				background-color: $border-strong;
+			}
+
+			&:checked {
+				background-color: $text;
+				box-shadow: none;
+				color: $on-ink;
+				font-weight: 600;
+
+				&:hover {
+					background-color: mix($text, $surface-panel, 85%);
+				}
+
+				&:disabled {
+					background-color: rgba($text, 0.35);
+				}
+			}
+
+			&:focus:focus-visible {
+				@include publicus-focus-ring;
+			}
+		}
+
+		> separator {
+			background-color: $border-subtle;
+		}
+
+		&.round {
+			border-radius: $circular-radius;
+
+			toggle {
+				border-radius: $circular-radius;
+			}
+		}
+
+		// Without the box the key that is on is still ink.
+		&.flat {
+			background: none;
+			box-shadow: none;
+
+			> toggle {
+				border-radius: $corner-radius;
+			}
+
+			> toggle:checked {
+				background-color: $text;
+				color: $on-ink;
+
+				&:hover {
+					background-color: mix($text, $surface-panel, 85%);
+				}
+			}
+		}
+	}
+
+	// The pages of a view: where you are, so green ink on the current tint, as
+	// the view switcher in a header bar. The box is sunken, with a hairline
+	// that still shows at night.
+	inline-view-switcher > toggle-group {
+		background-color: $surface-sunken;
+		box-shadow: inset 0 0 0 1px $border-subtle;
+
+		> toggle:checked {
+			background-color: $current-tint;
+			color: $current-ink;
+
+			&:hover {
+				background-color: $current-tint;
+			}
+		}
+
+		&.flat {
+			background: none;
+			box-shadow: none;
+		}
+	}
+
+	// --- Button rows --------------------------------------------------------
+	// A row that is a button keeps what its class says: the one green action,
+	// and the one that destroys in red ink.
+	row.button {
+		&.suggested-action,
+		&.suggested-action.activatable {
+			background-color: $primary;
+			background-image: none;
+			color: on($primary);
+			font-weight: 600;
+
+			&:hover,
+			&.has-open-popup {
+				background-color: $current-ink;
+				background-image: none;
+				color: on($primary);
+			}
+
+			&:active {
+				background-color: $current-ink;
+				background-image: none;
+				color: on($primary);
+			}
+
+			// The ring goes round a green row, outside it.
+			&:focus:focus-visible {
+				@include publicus-focus-ring;
+			}
+		}
+
+		&.destructive-action,
+		&.destructive-action.activatable,
+		&.destructive-action.activatable:hover,
+		&.destructive-action.activatable:active {
+			color: $destructive;
+		}
+	}
+
+	// --- Separate boxed lists -----------------------------------------------
+	// Each row is a panel of its own: hairline, radius 7, no shadow, as a
+	// boxed list is.
+	list.boxed-list-separate {
+		background: none;
+		border: none;
+		box-shadow: none;
+
+		> row {
+			border: 1px solid $border-subtle;
+			border-radius: 7px;
+			background-color: $surface-panel;
+			box-shadow: none;
+			color: $text;
+
+			&.expander row.header {
+				border-top-left-radius: 6px;
+				border-top-right-radius: 6px;
+			}
+
+			&.expander:not(:checked) row.header,
+			&.expander:checked list.nested,
+			&.expander:checked list.nested > row:last-child {
+				border-bottom-left-radius: 6px;
+				border-bottom-right-radius: 6px;
+			}
+		}
+
+		> row:not(.expander):not(:selected).activatable:hover,
+		> row:not(.expander):not(:selected).activatable.has-open-popup {
+			background-color: $surface-panel;
+			background-image: image($overlay-hover);
+		}
+
+		> row:not(.expander):not(:selected).activatable:active {
+			background-color: $surface-panel;
+			background-image: image($overlay-active);
+		}
+	}
+
+	// --- Banners ------------------------------------------------------------
+	// A banner is a note across the window: a step off the page, with a
+	// hairline under it. No colour: colour is a sign.
+	banner > revealer > widget {
+		background-color: $publicus-hover;
+		box-shadow: inset 0 -1px $border-subtle;
+		color: $text;
+
+		&:backdrop {
+			background-color: $publicus-hover;
+		}
+	}
+
+	// --- Bars of a toolbar view ---------------------------------------------
+	// A flat bar lies on the page. A raised one stands off by a hairline;
+	// libadwaita gives it a shadow as well.
+	toolbarview > .bottom-bar {
+		background: none;
+		border: none;
+		box-shadow: none;
+
+		headerbar {
+			&,
+			&:backdrop {
+				background-color: transparent;
+				box-shadow: none;
+			}
+		}
+	}
+
+	toolbarview > .top-bar.raised,
+	toolbarview > .bottom-bar.raised {
+		background-color: $titlebar;
+	}
+
+	toolbarview > .top-bar.raised {
+		box-shadow: 0 1px $border-subtle;
+	}
+
+	toolbarview > .bottom-bar.raised {
+		box-shadow: 0 -1px $border-subtle;
+	}
+
+	// What scrolls under a bar is cut by the same hairline, not by a shade.
+	toolbarview.undershoot-top scrolledwindow > undershoot.top {
+		background: none;
+		box-shadow: inset 0 1px $border-subtle;
+	}
+
+	toolbarview.undershoot-bottom scrolledwindow > undershoot.bottom {
+		background: none;
+		box-shadow: inset 0 -1px $border-subtle;
+	}
+
+	// --- Tables -------------------------------------------------------------
+	// The arrow in the head of the sorted column (a plain GTK app has no
+	// libadwaita to draw it).
+	columnview > header > button sort-indicator {
+		min-height: 16px;
+		min-width: 16px;
+
+		&.ascending {
+			-gtk-icon-source: -gtk-icontheme('pan-up-symbolic');
+		}
+
+		&.descending {
+			-gtk-icon-source: -gtk-icontheme('pan-down-symbolic');
+		}
+	}
 }

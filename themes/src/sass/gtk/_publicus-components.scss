@@ -8,6 +8,14 @@
 //   red, yellow and blue are signs            (failed, needs you, running)
 //   focus is a 2 px ink ring with a 2 px gap
 
+// Where you are: green ink on this tint. Ink's own paper.
+$current-tint: if($variant == 'light', #e6f4ea, rgba(#2eaf65, 0.16));
+$on-ink: $surface-panel;
+
+// Floating surfaces sit on surface.raised with a hairline and shadow 2.
+// At night the lighter surface does the lifting; the shadow hardly shows.
+$shadow-2: 0 12px 32px -8px if($variant == 'light', rgba(#14202b, 0.22), rgba(#000000, 0.6));
+
 @mixin publicus-components($gtk) {
 	$check-edge: if($gtk == 4, 1.5px, 2px);
 
@@ -216,20 +224,27 @@
 
 	// Green fill belongs to the one primary action. Everything below took
 	// the accent as a fill in the base theme and gets its own meaning back.
-	$current-tint: if($variant == 'light', #e6f4ea, rgba(#2eaf65, 0.16));
-	$on-ink: $surface-panel;
 
 	// Header bars: a button is quiet until touched, a step off the bar on
 	// hover, and ink when it is on (the sidebar toggle, search).
 	headerbar button:not(.suggested-action):not(.destructive-action) {
-		&:hover,
-		&:focus:not(:hover):not(:active) {
-			background-color: $publicus-hover;
-			color: $text;
-		}
+		// GTK 4 shows the keyboard by the ring alone. A fill for :focus there
+		// outdid :checked, so a toggle that had just been clicked lost its ink.
+		@if $gtk == 4 {
+			&:hover {
+				background-color: $publicus-hover;
+				color: $text;
+			}
+		} @else {
+			&:hover,
+			&:focus:not(:hover):not(:active) {
+				background-color: $publicus-hover;
+				color: $text;
+			}
 
-		&:focus:not(:hover):not(:active):not(:checked) {
-			background-color: transparent;
+			&:focus:not(:hover):not(:active):not(:checked) {
+				background-color: transparent;
+			}
 		}
 
 		&:active {
@@ -256,10 +271,19 @@
 	headerbar viewswitcher button.toggle:not(.suggested-action):not(.destructive-action),
 	viewswitcher button.toggle:not(.suggested-action):not(.destructive-action),
 	stackswitcher.linked:not(.vertical) > button:not(.suggested-action):not(.destructive-action) {
-		&:hover,
-		&:focus:not(:hover):not(:active) {
-			background-color: $publicus-hover;
-			color: $text;
+		// As above: in GTK 4 the page that was clicked kept the keyboard and
+		// with it this fill, in place of the green of where you are.
+		@if $gtk == 4 {
+			&:hover {
+				background-color: $publicus-hover;
+				color: $text;
+			}
+		} @else {
+			&:hover,
+			&:focus:not(:hover):not(:active) {
+				background-color: $publicus-hover;
+				color: $text;
+			}
 		}
 
 		&:checked,
@@ -318,10 +342,7 @@
 		}
 	}
 
-	// Floating surfaces sit on surface.raised with a hairline and shadow 2.
-	// At night the lighter surface does the lifting; the shadow hardly shows.
-	$shadow-2: 0 12px 32px -8px if($variant == 'light', rgba(#14202b, 0.22), rgba(#000000, 0.6));
-
+	// Floating surfaces: see $shadow-2 above.
 	popover > contents,
 	popover.background > contents,
 	popover > arrow,

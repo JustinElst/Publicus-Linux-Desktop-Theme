@@ -4,13 +4,20 @@
 
 $publicus-hover: if($variant == 'light', $surface-sunken, $surface-raised);
 
+// What lies behind a modal is darkened by this: ink by day, black at night.
+$publicus-scrim: if($variant == 'light', rgba($black, 0.42), rgba(#000000, 0.62));
+
 // Focus: a 2 px ring in ink with a 2 px gap.
 @mixin publicus-focus-ring($offset: 2px) {
 	outline: 2px solid $text;
 	outline-offset: $offset;
 }
 
-@mixin publicus-button($t) {
+// $keyboard: GTK 4 shows the ring for the keyboard only (:focus-visible), so
+// there the pointer must not take it away again: a button that has the
+// keyboard keeps its ring while the pointer is over it. GTK 3 has no
+// :focus-visible and keeps what it had.
+@mixin publicus-button($t, $keyboard: false) {
 	@if $t == normal {
 		background-color: $surface-panel;
 		color: $text;
@@ -21,7 +28,7 @@ $publicus-hover: if($variant == 'light', $surface-sunken, $surface-raised);
 	@if $t == hover {
 		background-color: $publicus-hover;
 		color: $text;
-		outline: 0 solid transparent;
+		@if not $keyboard { outline: 0 solid transparent; }
 	}
 	@if $t == focus {
 		@include publicus-focus-ring;
@@ -43,7 +50,7 @@ $publicus-hover: if($variant == 'light', $surface-sunken, $surface-raised);
 		color: $surface-panel;
 	}
 	@if $t == checked-hover {
-		outline-color: transparent;
+		@if not $keyboard { outline-color: transparent; }
 		background-color: mix($text, $surface-panel, 85%);
 		color: $surface-panel;
 	}
