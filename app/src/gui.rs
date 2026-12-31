@@ -6,7 +6,7 @@
 use crate::config::Config;
 use crate::ctx::{Ctx, Level};
 use crate::install::{self, Part};
-use crate::{credits, desktop, font, remove, selfupdate, status, update, wallpaper};
+use crate::{credits, desktop, font, remove, selfupdate, status, update, util, wallpaper};
 use anyhow::Result;
 use eframe::egui::{
     self, pos2, vec2, Align, Align2, Color32, CornerRadius, FontFamily, FontId, Layout, Margin,
@@ -145,8 +145,8 @@ fn icon(name: &'static str) -> egui::Image<'static> {
     }
     static ICONS: LazyLock<Vec<(&'static str, &'static [u8])>> = LazyLock::new(|| {
         set![
-            "circle-check", "circle-x", "download", "minus", "running-water", "square",
-            "triangle-alert", "x"
+            "circle-check", "circle-x", "download", "external-link", "minus", "running-water",
+            "square", "triangle-alert", "x"
         ]
         .into_iter()
         .map(|(name, svg)| {
@@ -336,6 +336,51 @@ fn icon_button(ui: &mut Ui, t: &Tokens, name: &'static str, says: &str) -> Respo
     glyph(ui, name, rect.center(), if response.hovered() { t.text } else { t.muted });
     focus_ring(ui, &response, rect, R_CONTROL as f32, t);
     response.on_hover_text(says)
+}
+
+/// A link to a page on the web. It opens in the browser, so it carries the
+/// glyph for what opens elsewhere, and says where it goes when pointed at.
+fn web_link(ui: &mut Ui, t: &Tokens, label: &str, url: &str) -> Response {
+    let ink = ui.visuals().hyperlink_color;
+    let text = galley(ui, inter(label, 14.0, 20.0, 500.0).color(ink), f32::INFINITY);
+    let (rect, response) = ui.allocate_exact_size(vec2(web_link_width(ui, label), 20.0), Sense::click());
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Link, true, label));
+    let size = text.size();
+    let at = pos2(rect.left(), rect.center().y - size.y / 2.0);
+    ui.painter().galley(at, text, ink);
+    if response.hovered() {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+        let under = at.y + size.y - 2.0;
+        ui.painter().line_segment([pos2(at.x, under), pos2(at.x + size.x, under)], Stroke::new(1.0, ink));
+    }
+    glyph(ui, "external-link", pos2(rect.right() - 8.0, rect.center().y), ink);
+    focus_ring(ui, &response, rect, 2.0, t);
+    if response.clicked() {
+        ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+    }
+    response.on_hover_text(url.trim_start_matches("https://"))
+}
+
+/// How wide `web_link` draws a label: the words, a gap and the glyph.
+fn web_link_width(ui: &Ui, label: &str) -> f32 {
+    galley(ui, inter(label, 14.0, 20.0, 500.0), f32::INFINITY).size().x + 4.0 + 16.0
+}
+
+/// The links that were clicked in this frame. egui only notes a click on a
+/// link and leaves opening it to the program round it; this app is built
+/// without eframe's own opener, so it takes the notes and opens them itself.
+fn clicked_links(ctx: &egui::Context) -> Vec<String> {
+    ctx.output_mut(|out| {
+        let mut urls = Vec::new();
+        out.commands.retain(|command| match command {
+            egui::OutputCommand::OpenUrl(open) => {
+                urls.push(open.url.clone());
+                false
+            }
+            _ => true,
+        });
+        urls
+    })
 }
 
 /// A segmented control: a sunken box whose key that is on is raised. Being
@@ -787,23 +832,35 @@ impl App {
         });
     }
 
+    /// What the offer of a newer version says, when there is one.
+    fn upgrade_says(&self) -> Option<String> {
+        match &self.upgrade {
+            Upgrade::None => None,
+            Upgrade::Available(release) => Some(format!("Update to {}", release.version)),
+            Upgrade::Downloading(release, part) => Some(format!("Getting {}… {:.0}%", release.version, part * 100.0)),
+            Upgrade::Ready(version, _) => Some(format!("Restart for {version}")),
+            Upgrade::Failed(..) => Some("Update failed, try again".into()),
+        }
+    }
+
     /// The offer of a newer version, beside this one's number.
     fn upgrade_link(&mut self, ui: &mut Ui, t: &Tokens) {
-        let text = |s: String| inter(s, 14.0, 20.0, 500.0);
+        let Some(says) = self.upgrade_says() else { return };
+        let says = inter(says, 14.0, 20.0, 500.0);
         let mut start = None;
         match &self.upgrade {
             Upgrade::None => {}
             Upgrade::Available(release) => {
-                let link = ui.link(text(format!("Update to {}", release.version)));
+                let link = ui.link(says);
                 if link.on_hover_text("Downloads the new version from GitHub and puts it in this one's place.").clicked() {
                     start = Some(release.clone());
                 }
             }
-            Upgrade::Downloading(release, part) => {
-                ui.label(text(format!("Getting {}… {:.0}%", release.version, part * 100.0)).color(t.muted));
+            Upgrade::Downloading(..) => {
+                ui.label(says.color(t.muted));
             }
             Upgrade::Ready(version, file) => {
-                let link = ui.link(text(format!("Restart for {version}")));
+                let link = ui.link(says);
                 if link.on_hover_text("The new version is in place. This opens it.").clicked() {
                     match selfupdate::restart(file) {
                         Ok(()) => ui.ctx().send_viewport_cmd(ViewportCommand::Close),
@@ -812,7 +869,7 @@ impl App {
                 }
             }
             Upgrade::Failed(release, why) => {
-                let link = ui.link(text("Update failed, try again".into()));
+                let link = ui.link(says);
                 if link.on_hover_text(why).clicked() {
                     start = Some(release.clone());
                 }
@@ -859,6 +916,15 @@ impl App {
                 }
                 ui.add_space(8.0);
                 let version = format!("v{}", crate::version());
+                // In a narrow window the link to GitHub is the first to give
+                // way: the version and the offer of a newer one come first.
+                let wide = |ui: &Ui, text: RichText| 12.0 + galley(ui, text, f32::INFINITY).size().x;
+                let offer = self.upgrade_says().map_or(0.0, |says| wide(ui, inter(says, 14.0, 20.0, 500.0)));
+                let others = wide(ui, mono(version.clone())) + offer;
+                if ui.available_width() >= web_link_width(ui, "GitHub") + others {
+                    web_link(ui, t, "GitHub", update::REPO_URL);
+                    ui.add_space(8.0);
+                }
                 ui.label(mono(version).color(t.subtle));
                 ui.add_space(8.0);
                 self.upgrade_link(ui, t);
@@ -1145,8 +1211,6 @@ impl App {
                             ui.hyperlink_to(inter(shown, 13.0, 19.0, 400.0), entry.url);
                         }
                     }
-                    ui.add_space(24.0);
-                    ui.hyperlink_to(inter("Newer versions of this app", 14.0, 20.0, 500.0), update::RELEASES_URL);
                 });
             });
         if close {
@@ -1300,6 +1364,11 @@ impl eframe::App for App {
             Self::resize_zones(ui, window);
             ui.painter().rect_stroke(window, corner, Stroke::new(1.0, t.border_strong), StrokeKind::Inside);
         }
+        for url in clicked_links(ui.ctx()) {
+            if let Err(err) = util::open_in_browser(&url) {
+                eprintln!("could not open {url}: {err:#}");
+            }
+        }
         self.handle_screenshot(ui);
     }
 }
@@ -1339,5 +1408,24 @@ pub fn run(ctx: Ctx) -> Result<()> {
         (_, Some(err)) => anyhow::bail!(err),
         (Err(err), None) => anyhow::bail!("could not open the window: {err}"),
         (Ok(()), None) => Ok(()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_clicked_link_is_taken_from_what_egui_noted() {
+        let ctx = egui::Context::default();
+        let mut taken = Vec::new();
+        let output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            ui.ctx().open_url(egui::OpenUrl::new_tab(update::REPO_URL));
+            ui.ctx().copy_text("kept".into());
+            taken = clicked_links(ui.ctx());
+        });
+        assert_eq!(taken, [update::REPO_URL]);
+        // Nothing but the link is taken, and the link is not left for a second opener.
+        assert_eq!(output.platform_output.commands, [egui::OutputCommand::CopyText("kept".into())]);
     }
 }

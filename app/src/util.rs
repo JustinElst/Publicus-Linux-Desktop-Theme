@@ -44,6 +44,38 @@ pub fn has(program: &str) -> bool {
         .unwrap_or(false)
 }
 
+/// Asks the desktop to open a web page in the person's browser. The helper
+/// is left running: it ends by itself once the browser has the address.
+pub fn open_in_browser(url: &str) -> Result<()> {
+    open_with(&[("xdg-open", &[]), ("gio", &["open"])], url)
+}
+
+/// Starts the first of `openers` that this computer has, with `url` after
+/// its own arguments.
+fn open_with(openers: &[(&str, &[&str])], url: &str) -> Result<()> {
+    // Only pages on the web: an opener would start a program for any other address.
+    if !url.starts_with("https://") {
+        bail!("not a web address: {url}");
+    }
+    for (program, args) in openers {
+        let started = Command::new(program)
+            .args(*args)
+            .arg(url)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn();
+        if let Ok(mut child) = started {
+            // Wait for it out of the way, so it does not stay behind as a zombie.
+            std::thread::spawn(move || {
+                let _ = child.wait();
+            });
+            return Ok(());
+        }
+    }
+    bail!("found no way to open a web page: neither xdg-open nor gio is installed")
+}
+
 /// Copy the contents of `from` into `to`, keeping symlinks as symlinks.
 pub fn copy_tree(from: &Path, to: &Path) -> Result<()> {
     std::fs::create_dir_all(to).with_context(|| format!("creating {}", to.display()))?;
@@ -83,4 +115,40 @@ pub fn promote(staging: &Path, dest: &Path) -> Result<Vec<String>> {
     }
     names.sort();
     Ok(names)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_web_page_goes_to_the_first_opener_there_is() {
+        let dir = std::env::temp_dir().join(format!("publicus-open-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (opener, said) = (dir.join("opener"), dir.join("said"));
+        std::fs::write(&opener, format!("#!/bin/sh\necho \"$@\" > '{}'\n", said.display())).unwrap();
+        run(Command::new("chmod").arg("+x").arg(&opener)).unwrap();
+
+        let url = "https://example.org/page";
+        let opener = opener.to_string_lossy().into_owned();
+        open_with(&[("publicus-no-such-opener", &[]), (&opener, &["open"])], url).unwrap();
+        // The opener runs on its own; give it a moment to write.
+        let mut got = String::new();
+        for _ in 0..100 {
+            got = std::fs::read_to_string(&said).unwrap_or_default();
+            if !got.is_empty() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(got.trim(), format!("open {url}"));
+    }
+
+    #[test]
+    fn only_web_pages_are_opened() {
+        assert!(open_with(&[("true", &[])], "file:///etc/passwd").is_err());
+        assert!(open_with(&[("true", &[])], "http://example.org").is_err());
+        assert!(open_with(&[("publicus-no-such-opener", &[])], "https://example.org").is_err());
+    }
 }

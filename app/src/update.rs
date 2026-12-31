@@ -8,6 +8,8 @@ use crate::util;
 use anyhow::{bail, Result};
 use std::process::Command;
 
+/// Where the app and the theme are developed: the source and the issues.
+pub const REPO_URL: &str = "https://github.com/JustinElst/Publicus-Linux-Desktop-Theme";
 pub const RELEASES_URL: &str = "https://github.com/JustinElst/Publicus-Linux-Desktop-Theme/releases";
 
 fn git(ctx: &Ctx, args: &[&str]) -> Result<String> {
