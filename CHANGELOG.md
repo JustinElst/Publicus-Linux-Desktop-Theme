@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/JustinElst/Publicus-Linux-Desktop-Theme/compare/v1.2.0...v1.3.0) (2026-12-31)
+
+
+### Features
+
+* **app:** a link to GitHub in the header, and links that open ([3ae9b3f](https://github.com/JustinElst/Publicus-Linux-Desktop-Theme/commit/3ae9b3f570d5a5e8d4eecd40c44ec8325f728aa5))
+
 ## [1.2.0](https://github.com/JustinElst/Publicus-Linux-Desktop-Theme/compare/v1.1.0...v1.2.0) (2026-12-31)
 
 
