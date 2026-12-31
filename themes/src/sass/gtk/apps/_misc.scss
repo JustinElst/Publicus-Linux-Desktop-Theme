@@ -133,15 +133,15 @@ window.background.chromium {
 		}
 
 		// from nav_button_provider_gtk3.cc (> 62.0.3202?)
+		// Chromium draws the window buttons and their icons from this theme,
+		// so their size, colours and states are those of every window button
+		// (_publicus-3.0.scss). The base theme set 16 px and a transparent
+		// colour here, to hide the icon behind a picture of its own. That
+		// outranked the Publicus rule in every state but hover, and the
+		// buttons showed only under the pointer.
 		button.titlebutton {
-			// title-buttons
-			// define global titlebutton class sizing
-			min-width: 16px;
-			min-height: 16px;
 			margin: 0; // unset margins
 			padding: 0;
-			background-size: 16px 16px;
-			color: transparent; // hide stock icons
 			border: none;
 		}
 	}
